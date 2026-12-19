@@ -1,0 +1,317 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../auth/local_auth_service.dart';
+
+class FirstRunSetupPage extends StatefulWidget {
+  const FirstRunSetupPage({
+    required this.authService,
+    required this.onAccountCreated,
+    super.key,
+  });
+
+  final LocalAuthService authService;
+  final ValueChanged<LocalUser> onAccountCreated;
+
+  @override
+  State<FirstRunSetupPage> createState() => _FirstRunSetupPageState();
+}
+
+class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmationController = TextEditingController();
+  bool _isSaving = false;
+  bool _obscurePassword = true;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmationController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createAccount() async {
+    FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+    try {
+      final user = await widget.authService.createFirstAdmin(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (mounted) widget.onAccountCreated(user);
+    } on LocalAuthException catch (error) {
+      if (mounted) setState(() => _errorMessage = error.message);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
+            final padding = constraints.maxWidth < 420 ? 20.0 : 32.0;
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: padding, vertical: 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - 48)
+                      .clamp(0, double.infinity)
+                      .toDouble(),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: wide
+                        ? Row(
+                            children: [
+                              Expanded(child: _intro(context)),
+                              const SizedBox(width: 40),
+                              SizedBox(width: 440, child: _formCard(context)),
+                            ],
+                          )
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _brand(context),
+                              const SizedBox(height: 24),
+                              _formCard(context),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _intro(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 20),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _brand(context),
+          const SizedBox(height: 44),
+          Text(
+            'Your POS, ready on this device.',
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontSize: 36, height: 1.12),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Create the first owner account. Products, sales, and settings will '
+            'be stored locally in a versioned JSON database.',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 22),
+          const _FeatureHint(
+            icon: Icons.cloud_off_outlined,
+            label: 'Works without a network connection',
+          ),
+          const SizedBox(height: 12),
+          const _FeatureHint(
+            icon: Icons.data_object_rounded,
+            label: 'Data is stored on this device',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _brand(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: colors.primary,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: const Icon(
+            Icons.storefront_rounded,
+            color: Colors.white,
+            size: 26,
+          ),
+        ),
+        const SizedBox(width: 13),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Andromeda', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'POINT OF SALE',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                letterSpacing: 1.5,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _formCard(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: const BorderSide(color: Color(0xFFE6ECE9)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Set up your POS',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'This account will have owner permissions on this device.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 22),
+              TextFormField(
+                key: const Key('owner-name'),
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Owner name',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter the owner name'
+                    : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('owner-email'),
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (value) {
+                  final email = value?.trim() ?? '';
+                  if (!email.contains('@') || !email.contains('.')) {
+                    return 'Enter a valid email address';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('owner-password'),
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: 'Password (at least 8 characters)',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) => value == null || value.length < 8
+                    ? 'Use at least 8 characters'
+                    : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('owner-password-confirmation'),
+                controller: _confirmationController,
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _createAccount(),
+                decoration: const InputDecoration(
+                  labelText: 'Confirm password',
+                  prefixIcon: Icon(Icons.lock_reset_rounded),
+                ),
+                validator: (value) => value != _passwordController.text
+                    ? 'Passwords do not match'
+                    : null,
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  _errorMessage!,
+                  key: const Key('setup-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 22),
+              FilledButton(
+                key: const Key('create-owner'),
+                onPressed: _isSaving ? null : _createAccount,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Create owner account'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureHint extends StatelessWidget {
+  const _FeatureHint({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+        ),
+      ],
+    );
+  }
+}

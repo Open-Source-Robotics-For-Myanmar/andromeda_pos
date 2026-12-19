@@ -1,0 +1,121 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'auth/local_auth_service.dart';
+import 'data/pos_repository.dart';
+import 'screens/first_run_setup_page.dart';
+import 'screens/home_page.dart';
+import 'screens/login_page.dart';
+import 'theme.dart';
+
+class AndromedaPosApp extends StatefulWidget {
+  const AndromedaPosApp({required this.repository, super.key});
+
+  final PosRepository repository;
+
+  @override
+  State<AndromedaPosApp> createState() => _AndromedaPosAppState();
+}
+
+class _AndromedaPosAppState extends State<AndromedaPosApp> {
+  late final LocalAuthService _authService = LocalAuthService(
+    widget.repository,
+  );
+  late Future<bool> _hasUsers;
+  LocalUser? _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasUsers = _authService.hasUsers();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Andromeda POS',
+      debugShowCheckedModeBanner: false,
+      theme: buildPosTheme(),
+      home: FutureBuilder<bool>(
+        future: _hasUsers,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _StartupErrorPage(error: snapshot.error.toString());
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _StartupPage();
+          }
+
+          if (_session != null) {
+            return HomePage(
+              key: const ValueKey('home'),
+              repository: widget.repository,
+              user: _session!,
+              onSignOut: () => setState(() => _session = null),
+            );
+          }
+          if (snapshot.data != true) {
+            return FirstRunSetupPage(
+              key: const ValueKey('setup'),
+              authService: _authService,
+              onAccountCreated: (user) {
+                setState(() {
+                  _session = user;
+                  _hasUsers = Future<bool>.value(true);
+                });
+              },
+            );
+          }
+          return LoginPage(
+            key: const ValueKey('login'),
+            authService: _authService,
+            onAuthenticated: (user) => setState(() => _session = user),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StartupPage extends StatelessWidget {
+  const _StartupPage();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
+}
+
+class _StartupErrorPage extends StatelessWidget {
+  const _StartupErrorPage({required this.error});
+
+  final String error;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                size: 44,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Could not open the local POS database.',
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              SelectableText(error, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
