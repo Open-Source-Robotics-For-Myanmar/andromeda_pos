@@ -1,7 +1,6 @@
 # Andromeda POS container development environment (x86_64)
 #
-# Everything is installed from upstream during the image build; nothing is
-# copied from the host machine.
+# Run 00_setup_DWIN_LCD/prepare_sdks.sh on the host before building.
 #   - Flutter SDK 3.50.0 / Dart 3.14.0 for web builds and Chrome debugging
 #   - flutter-elinux 3.50.0 for Embedded Linux (ARM64/GBM) builds
 #   - clang, lld, cmake, ninja, pkg-config and host packages needed by eLinux
@@ -120,12 +119,14 @@ RUN curl -fsSL "${ANDROID_PLATFORM_TOOLS_URL}" -o /tmp/platform-tools.zip \
 
 USER dev
 
-# 4. Flutter SDK (pinned) with web artifacts for Chrome debugging.
-RUN set -eux; \
-    git config --global --add safe.directory '*'; \
-    git clone --depth 1 --branch "${FLUTTER_VERSION}" \
-      https://github.com/flutter/flutter.git /opt/flutter; \
+# 4. Import the host-prepared SDKs and rebuild package paths inside the image.
+COPY --chown=dev:dev 00_setup_DWIN_LCD/.sdk/pub-cache/ /home/dev/.pub-cache/
+COPY --chown=dev:dev 00_setup_DWIN_LCD/.sdk/flutter/ /opt/flutter/
+RUN --network=none set -eux; \
     test "$(git -C /opt/flutter rev-parse HEAD)" = "${FLUTTER_REVISION}"; \
+    test "$(git -C /opt/flutter describe --tags --exact-match)" = "${FLUTTER_VERSION}"; \
+    cd /opt/flutter/packages/flutter_tools; \
+    dart pub get --offline --enforce-lockfile; \
     flutter config --no-analytics; \
     flutter config --enable-web; \
     flutter --version; \
@@ -133,14 +134,17 @@ RUN set -eux; \
     test -d /opt/flutter/bin/cache/flutter_web_sdk
 
 # 5. flutter-elinux (pinned) and its Embedded Linux engine artifacts.
-#    The first command also clones the matching Flutter framework into
-#    /opt/flutter-elinux/flutter and compiles the flutter-elinux snapshot.
-RUN set -eux; \
-    git clone --depth 1 --branch "${FLUTTER_ELINUX_VERSION}" \
-      https://github.com/flutter-elinux/flutter-elinux.git /opt/flutter-elinux; \
+#    The relative symlink from prepare_sdks.sh reuses /opt/flutter.
+COPY --chown=dev:dev 00_setup_DWIN_LCD/.sdk/flutter-elinux/ /opt/flutter-elinux/
+RUN --network=none set -eux; \
     test "$(git -C /opt/flutter-elinux rev-parse HEAD)" = "${FLUTTER_ELINUX_REVISION}"; \
+    test "$(git -C /opt/flutter-elinux describe --tags --exact-match)" = "${FLUTTER_ELINUX_VERSION}"; \
+    test "$(head -n 1 /opt/flutter-elinux/bin/internal/flutter.version)" = "${FLUTTER_REVISION}"; \
+    test "$(readlink -f /opt/flutter-elinux/flutter)" = /opt/flutter; \
+    cd /opt/flutter-elinux; \
+    FLUTTER_ROOT=/opt/flutter dart pub get --offline --enforce-lockfile; \
     flutter-elinux --version; \
-    flutter-elinux precache --elinux -v; \
+    flutter-elinux precache --elinux; \
     test -x /opt/flutter-elinux/flutter/bin/cache/artifacts/engine/elinux-arm64-release/linux-x64/gen_snapshot; \
     test -f /opt/flutter-elinux/flutter/bin/cache/artifacts/engine/elinux-arm64-release/libflutter_elinux_gbm.so
 
