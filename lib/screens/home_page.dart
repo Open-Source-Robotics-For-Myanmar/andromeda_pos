@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/local_auth_service.dart';
+import '../data/backup_service.dart';
 import '../data/pos_repository.dart';
 import '../data/pos_service.dart';
+import '../data/product_media.dart';
 import '../navigation.dart';
 import '../widgets/common_widgets.dart';
 import 'cashier_page.dart';
 import 'dashboard_page.dart';
 import 'expenses_page.dart';
+import 'gallery_page.dart';
 import 'products_page.dart';
 import 'sales_page.dart';
 import 'settings_page.dart';
@@ -19,9 +22,11 @@ class HomePage extends StatefulWidget {
     required this.repository,
     required this.user,
     required this.onSignOut,
+    this.backups,
     super.key,
   });
 
+  final BackupService? backups;
   final PosRepository repository;
   final LocalUser user;
   final VoidCallback onSignOut;
@@ -112,6 +117,7 @@ class _HomePageState extends State<HomePage> {
         service: _service,
         onDataChanged: _onDataChanged,
       ),
+      PosSection.gallery => GalleryPage(media: productMedia),
       PosSection.categories => CategoriesPage(
         key: const ValueKey('section-categories'),
         service: _service,
@@ -144,6 +150,8 @@ class _HomePageState extends State<HomePage> {
       ),
       PosSection.settings => SettingsPage(
         key: const ValueKey('section-settings'),
+        backups: widget.backups,
+        onRestored: widget.onSignOut,
         service: _service,
         authService: _authService,
         currentUser: _user,
@@ -272,6 +280,7 @@ class _HomePageState extends State<HomePage> {
             ? Row(
                 children: [
                   NavigationRail(
+                    scrollable: true,
                     extended: size.width >= 1220,
                     selectedIndex: sections.indexOf(_section),
                     onDestinationSelected: (index) =>

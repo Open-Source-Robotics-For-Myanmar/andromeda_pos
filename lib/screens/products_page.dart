@@ -1,19 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/pos_service.dart';
+import '../data/product_media.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/product_photo.dart';
+import 'gallery_page.dart';
+
+String _normalizeDigits(String input) => input.trim().replaceAllMapped(
+  RegExp('[၀-၉]'),
+  (m) => (m[0]!.codeUnitAt(0) - 0x1040).toString(),
+);
+
+double? _parsePrice(String input) {
+  final digits = _normalizeDigits(input);
+  if (digits.contains(',') &&
+      !RegExp(r'^\d{1,3}(,\d{3})+(\.\d+)?$').hasMatch(digits)) {
+    return null;
+  }
+  return double.tryParse(digits.replaceAll(',', ''));
+}
 
 class ProductsPage extends StatefulWidget {
   const ProductsPage({
     required this.service,
     required this.onDataChanged,
+    this.media,
     super.key,
   });
 
   final PosService service;
   final VoidCallback onDataChanged;
+  final ProductMedia? media;
 
   @override
   State<ProductsPage> createState() => _ProductsPageState();
@@ -65,21 +84,25 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 
   Future<void> _reload() async {
-    setState(() => _future = _load());
-    await _future;
+    final next = _load();
+    setState(() {
+      _future = next;
+    });
+    await next;
   }
 
   Future<void> _addProduct(_ProductData data) async {
     final saved = await showDialog<Product>(
       context: context,
       builder: (context) => _ProductDialog(
+        media: widget.media ?? productMedia,
         service: widget.service,
         categories: data.categories,
         brands: data.brands,
         suppliers: data.suppliers,
       ),
     );
-    if (saved != null) {
+    if (mounted && saved != null) {
       widget.onDataChanged();
       await _reload();
     }
@@ -89,6 +112,7 @@ class _ProductsPageState extends State<ProductsPage> {
     final saved = await showDialog<Product>(
       context: context,
       builder: (context) => _ProductDialog(
+        media: widget.media ?? productMedia,
         service: widget.service,
         categories: data.categories,
         brands: data.brands,
@@ -96,7 +120,7 @@ class _ProductsPageState extends State<ProductsPage> {
         existing: product,
       ),
     );
-    if (saved != null) {
+    if (mounted && saved != null) {
       widget.onDataChanged();
       await _reload();
     }
@@ -105,10 +129,8 @@ class _ProductsPageState extends State<ProductsPage> {
   Future<void> _adjustStock(Product product) async {
     final changed = await showDialog<bool>(
       context: context,
-      builder: (context) => _StockDialog(
-        service: widget.service,
-        product: product,
-      ),
+      builder: (context) =>
+          _StockDialog(service: widget.service, product: product),
     );
     if (changed == true) {
       widget.onDataChanged();
@@ -139,10 +161,8 @@ class _ProductsPageState extends State<ProductsPage> {
   Future<void> _showHistory(Product product) async {
     await showDialog<void>(
       context: context,
-      builder: (context) => _StockHistoryDialog(
-        service: widget.service,
-        product: product,
-      ),
+      builder: (context) =>
+          _StockHistoryDialog(service: widget.service, product: product),
     );
   }
 
@@ -264,8 +284,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       child: EmptyHint(
                         icon: Icons.inventory_2_outlined,
                         title: 'No products match',
-                        message:
-                            'Add a product or adjust the search and stock filter.',
+                        message: 'Add a product or adjust the search and stock filter.',
                       ),
                     )
                   else
@@ -276,6 +295,7 @@ class _ProductsPageState extends State<ProductsPage> {
                         children: [
                           for (var index = 0; index < filtered.length; index++)
                             _ProductRow(
+                              media: widget.media ?? productMedia,
                               product: filtered[index],
                               brandName:
                                   brandsById[filtered[index].brandId] ?? '',
@@ -303,7 +323,9 @@ class _ProductsPageState extends State<ProductsPage> {
 }
 
 class _ProductRow extends StatelessWidget {
+  final ProductMedia media;
   const _ProductRow({
+    required this.media,
     required this.product,
     required this.brandName,
     required this.categoryNames,
@@ -336,80 +358,108 @@ class _ProductRow extends StatelessWidget {
       if (categoryNames.isNotEmpty) categoryNames.join(', '),
       if (product.description.isNotEmpty) product.description,
     ];
+    final details = Row(
+      children: [
+        if (product.photo.isNotEmpty) ...[
+          ProductPhoto(product.photo, size: 52, media: media),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          flex: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (subtitleParts.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(
+                  subtitleParts.join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatCurrency(product.salePrice),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                'Cost ${formatNumber(product.actualPrice)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final actions = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.end,
+      children: [
+        SizedBox(
+          width: 110,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: InfoPill(
+              label: '${product.totalStock} ${product.unit}',
+              color: stockColor,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: 'Adjust stock',
+          onPressed: onStock,
+          icon: const Icon(Icons.swap_vert_rounded),
+        ),
+        IconButton(
+          tooltip: 'Stock history',
+          onPressed: onHistory,
+          icon: const Icon(Icons.history_rounded),
+        ),
+        IconButton(
+          tooltip: 'Edit product',
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_outlined),
+        ),
+        IconButton(
+          tooltip: 'Delete product',
+          onPressed: onDelete,
+          icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+        ),
+      ],
+    );
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                flex: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      product.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    if (subtitleParts.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitleParts.join(' · '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatCurrency(product.salePrice),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      'Cost ${formatNumber(product.actualPrice)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 92,
-                child: InfoPill(
-                  label: '${product.totalStock} ${product.unit}',
-                  color: stockColor,
-                ),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                tooltip: 'Adjust stock',
-                onPressed: onStock,
-                icon: const Icon(Icons.swap_vert_rounded),
-              ),
-              IconButton(
-                tooltip: 'Stock history',
-                onPressed: onHistory,
-                icon: const Icon(Icons.history_rounded),
-              ),
-              IconButton(
-                tooltip: 'Edit product',
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined),
-              ),
-              IconButton(
-                tooltip: 'Delete product',
-                onPressed: onDelete,
-                icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 680) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [details, const SizedBox(height: 8), actions],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: details),
+                  const SizedBox(width: 12),
+                  actions,
+                ],
+              );
+            },
           ),
         ),
         if (showDivider) const Divider(height: 1),
@@ -419,7 +469,9 @@ class _ProductRow extends StatelessWidget {
 }
 
 class _ProductDialog extends StatefulWidget {
+  final ProductMedia media;
   const _ProductDialog({
+    required this.media,
     required this.service,
     required this.categories,
     required this.brands,
@@ -445,7 +497,7 @@ class _ProductDialogState extends State<_ProductDialog> {
   late final TextEditingController _unitController;
   late final TextEditingController _stockController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _photoController;
+  late String _photo;
   String _brandId = '';
   late Set<String> _categoryIds;
   late Set<String> _supplierIds;
@@ -468,7 +520,7 @@ class _ProductDialogState extends State<_ProductDialog> {
     _descriptionController = TextEditingController(
       text: existing?.description ?? '',
     );
-    _photoController = TextEditingController(text: existing?.photo ?? '');
+    _photo = existing?.photo ?? '';
     _brandId = existing?.brandId ?? '';
     _categoryIds = {...?existing?.categoryIds};
     _supplierIds = {...?existing?.supplierIds};
@@ -482,11 +534,19 @@ class _ProductDialogState extends State<_ProductDialog> {
     _unitController.dispose();
     _stockController.dispose();
     _descriptionController.dispose();
-    _photoController.dispose();
     super.dispose();
   }
 
+  Future<void> _selectPhoto({required bool capture}) async {
+    final reference = await (capture ? takeProductPhoto : chooseProductPhoto)(
+      context,
+      widget.media,
+    );
+    if (mounted && reference != null) setState(() => _photo = reference);
+  }
+
   Future<void> _save() async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _saving = true;
@@ -496,19 +556,16 @@ class _ProductDialogState extends State<_ProductDialog> {
       final saved = await widget.service.saveProduct(
         existing: widget.existing,
         name: _nameController.text,
-        actualPrice: double.parse(
-          _actualPriceController.text.trim().replaceAll(',', ''),
-        ),
-        salePrice: double.parse(
-          _salePriceController.text.trim().replaceAll(',', ''),
-        ),
+        actualPrice: _parsePrice(_actualPriceController.text)!,
+        salePrice: _parsePrice(_salePriceController.text)!,
         unit: _unitController.text,
         description: _descriptionController.text,
-        photo: _photoController.text,
+        photo: _photo,
         brandId: _brandId,
         categoryIds: _categoryIds.toList(),
         supplierIds: _supplierIds.toList(),
-        initialStock: int.tryParse(_stockController.text.trim()) ?? 0,
+        initialStock:
+            int.tryParse(_normalizeDigits(_stockController.text)) ?? 0,
       );
       if (mounted) Navigator.of(context).pop(saved);
     } on PosException catch (error) {
@@ -524,6 +581,7 @@ class _ProductDialogState extends State<_ProductDialog> {
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, maxHeight: 780),
         child: Padding(
@@ -555,10 +613,6 @@ class _ProductDialogState extends State<_ProductDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_error != null) ...[
-                          ErrorNotice(message: _error!),
-                          const SizedBox(height: 12),
-                        ],
                         TextFormField(
                           key: const Key('product-name'),
                           controller: _nameController,
@@ -635,7 +689,9 @@ class _ProductDialogState extends State<_ProductDialog> {
                                     if (value == null || value.trim().isEmpty) {
                                       return null;
                                     }
-                                    final parsed = int.tryParse(value.trim());
+                                    final parsed = int.tryParse(
+                                      _normalizeDigits(value),
+                                    );
                                     if (parsed == null || parsed < 0) {
                                       return 'Enter a valid quantity.';
                                     }
@@ -648,14 +704,11 @@ class _ProductDialogState extends State<_ProductDialog> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
-                          initialValue: widget.brands.any(
-                            (brand) => brand.id == _brandId,
-                          )
+                          initialValue:
+                              widget.brands.any((brand) => brand.id == _brandId)
                               ? _brandId
                               : '',
-                          decoration: const InputDecoration(
-                            labelText: 'Brand',
-                          ),
+                          decoration: const InputDecoration(labelText: 'Brand'),
                           items: [
                             const DropdownMenuItem(
                               value: '',
@@ -731,20 +784,48 @@ class _ProductDialogState extends State<_ProductDialog> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _photoController,
-                          decoration: const InputDecoration(
-                            labelText: 'Photo URL or path',
-                          ),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            ProductPhoto(_photo, size: 64, media: widget.media),
+                            OutlinedButton.icon(
+                              key: const Key('product-gallery'),
+                              onPressed: _saving
+                                  ? null
+                                  : () => _selectPhoto(capture: false),
+                              icon: const Icon(Icons.photo_library_outlined),
+                              label: const Text('Gallery'),
+                            ),
+                            OutlinedButton.icon(
+                              key: const Key('product-camera'),
+                              onPressed: _saving
+                                  ? null
+                                  : () => _selectPhoto(capture: true),
+                              icon: const Icon(Icons.photo_camera_outlined),
+                              label: const Text('Camera'),
+                            ),
+                            if (_photo.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Remove photo',
+                                onPressed: _saving
+                                    ? null
+                                    : () => setState(() => _photo = ''),
+                                icon: const Icon(Icons.close),
+                              ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
+              if (_error != null) ErrorNotice(message: _error!),
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
                 children: [
                   TextButton(
                     onPressed: _saving
@@ -752,7 +833,6 @@ class _ProductDialogState extends State<_ProductDialog> {
                         : () => Navigator.of(context).pop(),
                     child: const Text('Cancel'),
                   ),
-                  const SizedBox(width: 8),
                   FilledButton(
                     key: const Key('save-product-button'),
                     onPressed: _saving ? null : _save,
@@ -771,8 +851,10 @@ class _ProductDialogState extends State<_ProductDialog> {
     if (value == null || value.trim().isEmpty) {
       return 'Enter a price.';
     }
-    final parsed = double.tryParse(value.trim().replaceAll(',', ''));
-    if (parsed == null || parsed < 0) return 'Enter a valid price.';
+    final parsed = _parsePrice(value);
+    if (parsed == null || !parsed.isFinite || parsed < 0) {
+      return 'Enter a valid price.';
+    }
     return null;
   }
 }
@@ -803,6 +885,7 @@ class _StockDialogState extends State<_StockDialog> {
   }
 
   Future<void> _save() async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _saving = true;
@@ -812,7 +895,7 @@ class _StockDialogState extends State<_StockDialog> {
       await widget.service.adjustStock(
         productId: widget.product.id,
         movementType: _movementType,
-        quantity: int.parse(_quantityController.text.trim()),
+        quantity: int.parse(_normalizeDigits(_quantityController.text)),
         note: _noteController.text,
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -867,7 +950,7 @@ class _StockDialogState extends State<_StockDialog> {
                   labelText: 'Quantity (${product.unit}) *',
                 ),
                 validator: (value) {
-                  final parsed = int.tryParse(value?.trim() ?? '');
+                  final parsed = int.tryParse(_normalizeDigits(value ?? ''));
                   if (parsed == null || parsed <= 0) {
                     return 'Enter a quantity greater than zero.';
                   }

@@ -6,19 +6,19 @@ import 'file_json_storage.dart';
 import 'json_pos_repository.dart';
 
 Future<JsonPosRepository> openDefaultPosRepository() async {
-  final file = await _defaultDatabaseFile();
+  final file = File('${await posDataDirectory()}/pos_data.json');
   return JsonPosRepository.open(FileJsonStorage(file));
 }
 
-Future<File> _defaultDatabaseFile() async {
+Future<String> posDataDirectory() async {
   const override = String.fromEnvironment('POS_DATA_DIR');
   if (override.isNotEmpty) {
-    return File('$override/pos_data.json');
+    return override;
   }
 
   if (Platform.isAndroid) {
     final supportDirectory = await getApplicationSupportDirectory();
-    return File('${supportDirectory.path}/andromeda_pos/pos_data.json');
+    return '${supportDirectory.path}/andromeda_pos';
   }
 
   if (Platform.isLinux) {
@@ -28,7 +28,7 @@ Future<File> _defaultDatabaseFile() async {
     final base = dataHome != null && dataHome.isNotEmpty
         ? dataHome
         : '${home ?? Directory.current.path}/.local/share';
-    return File('$base/andromeda_pos/pos_data.json');
+    return '$base/andromeda_pos';
   }
 
   throw UnsupportedError(

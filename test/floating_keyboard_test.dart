@@ -3,11 +3,19 @@ import 'package:andromeda_pos/widgets/floating_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Widget _testApp({required TextEditingController controller, int maxLines = 1}) {
+import 'test_helpers.dart';
+
+Widget _testApp({
+  MemoryJsonStorage? preferences,
+  required TextEditingController controller,
+  int maxLines = 1,
+}) {
   return MaterialApp(
     theme: buildPosTheme(),
-    builder: (context, child) =>
-        FloatingKeyboardHost(child: child ?? const SizedBox.shrink()),
+    builder: (context, child) => FloatingKeyboardHost(
+      preferences: preferences,
+      child: child ?? const SizedBox.shrink(),
+    ),
     home: Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(24),
@@ -243,5 +251,101 @@ void main() {
     expect(myanmarRect.height, greaterThan(englishRect.height));
     expect(find.byKey(const Key('key-က')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Myanmar shift, long press and visual order produce Unicode', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller));
+    await _openKeyboard(tester);
+    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.pumpAndSettle();
+    for (final key in ['ေ', 'က', 'ျ', 'ာ', 'င', '်', 'း']) {
+      await _tapKey(tester, key);
+    }
+    expect(controller.text, 'ကျောင်း');
+    await _tapKey(tester, 'shift');
+    await _tapKey(tester, 'ဈ');
+    await tester.longPress(find.byKey(const Key('key-ဆ')));
+    await tester.pumpAndSettle();
+    expect(controller.text, 'ကျောင်းဈဈ');
+  });
+
+  testWidgets(
+    'resized panel survives host restart and avoids newly focused fields',
+    (tester) async {
+      final preferences = MemoryJsonStorage();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      final panel = find.byKey(const Key('floating-keyboard'));
+      await tester.pumpWidget(
+        _testApp(controller: controller, preferences: preferences),
+      );
+      await _openKeyboard(tester);
+      final initial = tester.getSize(panel);
+      await tester.drag(
+        find.byKey(const Key('keyboard-resize-handle')),
+        const Offset(80, -50),
+      );
+      await tester.pumpAndSettle();
+      final changed = tester.getSize(panel);
+      expect(changed.width, greaterThan(initial.width));
+      expect(changed.height, greaterThan(initial.height));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              FloatingKeyboardHost(preferences: preferences, child: child!),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                TextField(key: Key('test-field')),
+                Spacer(),
+                TextField(key: Key('low-field')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openKeyboard(tester);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(panel), changed);
+      final low = find.byKey(const Key('low-field'));
+      await tester.showKeyboard(low);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(panel).overlaps(tester.getRect(low)), isFalse);
+      expect(tester.getSize(panel), changed);
+      await tester.showKeyboard(find.byKey(const Key('test-field')));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(panel).top, greaterThan(200));
+    },
+  );
+
+  testWidgets('phone width and minimum keyboard size fit Myanmar keys', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller));
+    await _openKeyboard(tester);
+    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const Key('keyboard-resize-handle')),
+      const Offset(-400, 400),
+    );
+    await tester.pumpAndSettle();
+    await _tapKey(tester, 'မ');
+    expect(controller.text, 'မ');
+    final rect = tester.getRect(find.byKey(const Key('floating-keyboard')));
+    expect(rect.right, lessThanOrEqualTo(320));
+    expect(rect.bottom, lessThanOrEqualTo(568));
   });
 }

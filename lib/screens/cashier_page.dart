@@ -4,6 +4,7 @@ import '../data/pos_service.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/product_photo.dart';
 import '../widgets/receipt_dialog.dart';
 
 class CashierPage extends StatefulWidget {
@@ -566,6 +567,10 @@ class _ProductTile extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  if (product.photo.isNotEmpty) ...[
+                    ProductPhoto(product.photo, size: 40),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Text(
                       product.name,

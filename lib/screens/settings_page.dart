@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/local_auth_service.dart';
+import '../data/backup_service.dart';
 import '../data/pos_service.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/floating_keyboard.dart';
+import '../widgets/backup_card.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -10,9 +13,13 @@ class SettingsPage extends StatefulWidget {
     required this.authService,
     required this.currentUser,
     required this.onDataChanged,
+    this.backups,
+    required this.onRestored,
     super.key,
   });
 
+  final VoidCallback onRestored;
+  final BackupService? backups;
   final PosService service;
   final LocalAuthService authService;
   final LocalUser currentUser;
@@ -149,24 +156,51 @@ class _SettingsPageState extends State<SettingsPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 840;
-              final storeCard = _buildStoreCard(context);
-              final passwordCard = _buildPasswordCard(context);
-              if (wide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 3, child: storeCard),
-                    const SizedBox(width: 18),
-                    Expanded(flex: 2, child: passwordCard),
-                  ],
-                );
-              }
+              final keyboard = FloatingKeyboardHost.enabledOf(context);
+              final backups = widget.backups;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  storeCard,
-                  const SizedBox(height: 18),
-                  passwordCard,
+                  if (keyboard != null) ...[
+                    Card(
+                      elevation: 0,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: keyboard,
+                        builder: (context, enabled, _) => SwitchListTile(
+                          key: const Key('keyboard-enabled'),
+                          secondary: const Icon(Icons.keyboard_outlined),
+                          title: const Text('On-screen keyboard'),
+                          subtitle: const Text(
+                            'Turn off when using a physical keyboard. Applies to sign-in too.',
+                          ),
+                          value: enabled,
+                          onChanged: (value) {
+                            FocusScope.of(context).unfocus();
+                            keyboard.value = value;
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (backups != null) ...[
+                    BackupCard(service: backups, onRestored: widget.onRestored),
+                    const SizedBox(height: 14),
+                  ],
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: _buildStoreCard(context)),
+                        const SizedBox(width: 18),
+                        Expanded(flex: 2, child: _buildPasswordCard(context)),
+                      ],
+                    )
+                  else ...[
+                    _buildStoreCard(context),
+                    const SizedBox(height: 18),
+                    _buildPasswordCard(context),
+                  ],
                 ],
               );
             },
@@ -186,7 +220,10 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Store profile', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Store profile',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 4),
               Text(
                 'Shown on receipts and around the cashier screen.',
@@ -228,7 +265,9 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _logoController,
-                decoration: const InputDecoration(labelText: 'Logo URL or path'),
+                decoration: const InputDecoration(
+                  labelText: 'Logo URL or path',
+                ),
               ),
               const SizedBox(height: 18),
               Align(

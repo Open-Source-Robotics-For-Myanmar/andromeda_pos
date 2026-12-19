@@ -163,6 +163,64 @@ class JsonPosRepository implements PosRepository {
     return jsonEncode(_database);
   }
 
+  /// Serialize the safety copy and replacement with the normal write queue.
+  /// Publish the new state only after the storage write has succeeded.
+  Future<void> restoreJson(
+    String source, {
+    required Future<void> Function(String current) saveCurrent,
+  }) => _enqueue(() async {
+    final input = jsonDecode(source);
+    if (input is! Map<String, dynamic>) {
+      throw const FormatException('Expected a POS database.');
+    }
+    final restored = _validateAndNormalize(input);
+    final collections = input['collections'] as Map<String, dynamic>;
+    if (!posCollections.every(collections.containsKey) ||
+        input['revision'] is! int) {
+      throw const FormatException('Incomplete POS database.');
+    }
+    for (final entry in collections.entries) {
+      final ids = <String>{};
+      for (final document in entry.value as List) {
+        final id = document['_id'] as String;
+        if (id.trim().isEmpty || !ids.add(id)) {
+          throw FormatException('Invalid or duplicate ID in ${entry.key}.');
+        }
+      }
+    }
+    final users = (collections['users'] as List).cast<PosDocument>();
+    if (users.any(
+      (user) =>
+          user['email'] is! String ||
+          user['name'] is! String ||
+          user['role'] is! String,
+    )) {
+      throw const FormatException('Invalid user details in backup.');
+    }
+    if ((_documents('users').isNotEmpty || users.isNotEmpty) &&
+        !users.any(_hasOwnerCredentials)) {
+      throw const FormatException('Backup has no active owner account.');
+    }
+    final replacement = jsonEncode(restored);
+    await saveCurrent(jsonEncode(_database));
+    await _storage.write(replacement);
+    _database = restored;
+  });
+
+  static bool _hasOwnerCredentials(PosDocument user) {
+    final password = user['password'];
+    if (user['role'] != 'admin' ||
+        user['active'] == false ||
+        (user['email'] as String).trim().isEmpty ||
+        password is! Map ||
+        password['salt'] is! String ||
+        password['hash'] is! String) {
+      return false;
+    }
+    return base64Decode(password['salt']).isNotEmpty &&
+        base64Decode(password['hash']).length == 32;
+  }
+
   List<PosDocument> _documents(String collection) {
     final value = _collections[collection];
     if (value == null) return <PosDocument>[];

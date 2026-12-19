@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'auth/local_auth_service.dart';
+import 'data/backup_service.dart';
 import 'data/pos_repository.dart';
 import 'screens/first_run_setup_page.dart';
 import 'screens/home_page.dart';
@@ -9,8 +10,9 @@ import 'theme.dart';
 import 'widgets/floating_keyboard.dart';
 
 class AndromedaPosApp extends StatefulWidget {
-  const AndromedaPosApp({required this.repository, super.key});
+  const AndromedaPosApp({required this.repository, this.backups, super.key});
 
+  final BackupService? backups;
   final PosRepository repository;
 
   @override
@@ -28,6 +30,13 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
   void initState() {
     super.initState();
     _hasUsers = _authService.hasUsers();
+    widget.backups?.start();
+  }
+
+  @override
+  void dispose() {
+    widget.backups?.dispose();
+    super.dispose();
   }
 
   @override
@@ -52,6 +61,7 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
             return HomePage(
               key: const ValueKey('home'),
               repository: widget.repository,
+              backups: widget.backups,
               user: _session!,
               onSignOut: () => setState(() => _session = null),
             );

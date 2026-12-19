@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/pos_repository.dart';
 import 'keyboard_preferences_stub.dart'
     if (dart.library.io) 'keyboard_preferences_io.dart'
     as keyboard_prefs;
@@ -17,11 +19,17 @@ const _englishRow2 = <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'];
 const _englishRow3 = <String>['z', 'x', 'c', 'v', 'b', 'n', 'm'];
 
 const _myanmarRows = <List<String>>[
-  ['က', 'ခ', 'ဂ', 'ဃ', 'င', 'စ', 'ဆ', 'ဇ', 'ဈ', 'ည'],
-  ['ဋ', 'ဌ', 'ဍ', 'ဎ', 'ဏ', 'တ', 'ထ', 'ဒ', 'ဓ', 'န'],
-  ['ပ', 'ဖ', 'ဗ', 'ဘ', 'မ', 'ယ', 'ရ', 'လ', 'ဝ', 'သ'],
-  ['ဟ', 'ဠ', 'အ', 'ိ', 'ီ', 'ု', 'ူ', 'ေ', 'ဲ', 'ာ'],
-  ['ါ', '့', 'း', 'ံ', '်', 'ျ', 'ြ', 'ွ', 'ှ'],
+  ['ဆ', 'တ', 'န', 'မ', 'အ', 'ပ', 'က', 'င', 'သ', 'စ'],
+  ['ေ', 'ျ', 'ိ', '်', 'ါ', '့', 'ြ', 'ု', 'ူ', 'း'],
+  ['ဖ', 'ထ', 'ခ', 'လ', 'ဘ', 'ည', 'ာ', 'ယ', 'ရ', 'ဟ'],
+  ['ဝ', 'ှ', 'ီ', '္', 'ွ', 'ံ', 'ဲ', 'ဒ'],
+];
+
+const _myanmarShiftRows = <List<String>>[
+  ['ဈ', 'ဋ', 'ဣ', '၎', 'ဤ', '၌', 'ဥ', '၍', 'ဿ', 'ဏ'],
+  ['ဗ', 'ဉ', 'ဦ', 'င်္', 'ဩ', 'ဪ', 'ဧ', 'ဓ', 'ဂ', '၏'],
+  ['ဇ', 'ဌ', 'ဃ', 'ဠ', 'ဍ', 'ဎ', 'ော', 'ို', '၊', '။'],
+  ['ေါ', 'ေါ်', 'ော်', 'ုံ', 'ျှ', 'ွှ', 'ိုက်', 'င်'],
 ];
 
 const _symbolRow1 = <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -54,7 +62,16 @@ const double _verticalChrome =
 /// The keyboard is implemented purely in Flutter so it works on the
 /// flutter-elinux GBM build without X11, Wayland, or a platform IME.
 class FloatingKeyboardHost extends StatefulWidget {
-  const FloatingKeyboardHost({required this.child, super.key});
+  const FloatingKeyboardHost({
+    required this.child,
+    this.preferences,
+    super.key,
+  });
+
+  static ValueNotifier<bool>? enabledOf(BuildContext context) =>
+      context.findAncestorStateOfType<_FloatingKeyboardHostState>()?._enabled;
+
+  final JsonStorage? preferences;
 
   final Widget child;
 
@@ -63,10 +80,23 @@ class FloatingKeyboardHost extends StatefulWidget {
 }
 
 class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
+  final _enabled = ValueNotifier(true);
   KeyboardLanguage _language = KeyboardLanguage.english;
   _KeyboardPage _page = _KeyboardPage.letters;
   bool _shift = false;
-  bool _hasFieldFocus = false;
+  EditableTextState? _field;
+  Rect? _fieldRect;
+  Size? _preferredSize;
+  bool _dragging = false;
+  Size _resizeStart = Size.zero;
+  Offset _resizeOrigin = Offset.zero;
+  bool _measurementScheduled = false;
+  late final Future<JsonStorage?> _storage = widget.preferences != null
+      ? Future.value(widget.preferences)
+      : keyboard_prefs.keyboardStorage();
+  Future<void> _writes = Future.value();
+  bool _customized = false;
+  int? _pendingE;
   bool _minimized = false;
   Offset? _position;
 
@@ -79,6 +109,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   @override
   void initState() {
     super.initState();
+    _enabled.addListener(_onEnabledChanged);
     FocusManager.instance.addListener(_handleFocusChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleFocusChange());
     unawaited(_loadPreferences());
@@ -86,31 +117,61 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
 
   @override
   void dispose() {
+    _enabled.dispose();
     FocusManager.instance.removeListener(_handleFocusChange);
     super.dispose();
   }
 
-  Future<void> _loadPreferences() async {
-    final stored = await keyboard_prefs.loadKeyboardPrefs();
-    if (!mounted) return;
-    setState(() {
-      if (stored.language == 'my') {
-        _language = KeyboardLanguage.myanmar;
-      } else if (stored.language == 'en') {
-        _language = KeyboardLanguage.english;
-      }
-      if (stored.dx != null && stored.dy != null) {
-        _position = Offset(stored.dx!, stored.dy!);
-      }
-    });
+  void _onEnabledChanged() {
+    setState(() => _minimized = false);
+    _persistPreferences();
   }
 
-  Future<void> _persistPreferences() async {
-    await keyboard_prefs.saveKeyboardPrefs(
-      language: _language == KeyboardLanguage.myanmar ? 'my' : 'en',
-      dx: _currentPosition.dx,
-      dy: _currentPosition.dy,
-    );
+  Future<void> _loadPreferences() async {
+    try {
+      final json = await (await _storage)?.read();
+      if (!mounted || json == null || _customized) return;
+      final prefs = jsonDecode(json);
+      if (prefs is! Map<String, dynamic>) return;
+      double? number(String key) {
+        final value = prefs[key];
+        return value is num && value.isFinite ? value.toDouble() : null;
+      }
+
+      final x = number('dx'), y = number('dy');
+      final width = number('width'), height = number('height');
+      _enabled.removeListener(_onEnabledChanged);
+      _enabled.value = prefs['enabled'] != false;
+      _enabled.addListener(_onEnabledChanged);
+      setState(() {
+        if (prefs['language'] == 'my') _language = KeyboardLanguage.myanmar;
+        if (x != null && y != null) _position = Offset(x, y);
+        if (width != null && height != null && width > 0 && height > 0) {
+          _preferredSize = Size(width, height);
+        }
+      });
+    } catch (_) {
+      // Missing or damaged preferences should never block text input.
+    }
+  }
+
+  void _persistPreferences() {
+    _customized = true;
+    final json = jsonEncode({
+      'enabled': _enabled.value,
+      'language': _language == KeyboardLanguage.myanmar ? 'my' : 'en',
+      'dx': _position?.dx,
+      'dy': _position?.dy,
+      'width': _preferredSize?.width,
+      'height': _preferredSize?.height,
+    });
+    _writes = _writes.then((_) async {
+      try {
+        await (await _storage)?.write(json);
+      } catch (error) {
+        debugPrint('Keyboard settings could not be saved: $error');
+      }
+    });
   }
 
   EditableTextState? _focusedEditable() {
@@ -124,24 +185,53 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
 
   void _handleFocusChange() {
     if (!mounted) return;
-    final hasFocus = _focusedEditable() != null;
-    if (hasFocus == _hasFieldFocus) return;
+    final field = _focusedEditable();
+    if (field == _field) return;
     setState(() {
-      _hasFieldFocus = hasFocus;
+      _field = field;
+      _fieldRect = null;
+      _pendingE = null;
+      _dragging = false;
       _minimized = false;
-      if (!hasFocus) {
-        _shift = false;
+      _shift = false;
+      _page = field?.widget.keyboardType.index == TextInputType.number.index
+          ? _KeyboardPage.symbols
+          : _KeyboardPage.letters;
+    });
+    _measureField();
+  }
+
+  void _measureField() {
+    if (_field == null || _measurementScheduled) return;
+    _measurementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measurementScheduled = false;
+      final field = _field;
+      if (!mounted || field == null || !field.mounted) return;
+      final box =
+          field.context
+              .findAncestorStateOfType<State<InputDecorator>>()
+              ?.context
+              .findRenderObject() ??
+          field.context.findRenderObject();
+      final host = context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize || host == null) {
+        return;
       }
+      final rect = (box.localToGlobal(Offset.zero, ancestor: host) & box.size)
+          .inflate(8);
+      if (rect != _fieldRect) setState(() => _fieldRect = rect);
     });
   }
 
   void _setLanguage(KeyboardLanguage language) {
-    if (_language == language) return;
+    if (_language == language && _page == _KeyboardPage.letters) return;
     setState(() {
       _language = language;
+      _page = _KeyboardPage.letters;
       _shift = false;
     });
-    unawaited(_persistPreferences());
+    _persistPreferences();
   }
 
   void _toggleSymbols() {
@@ -181,6 +271,23 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     final length = value.text.length;
     final start = selection.isValid ? selection.start.clamp(0, length) : length;
     final end = selection.isValid ? selection.end.clamp(start, length) : length;
+    final before = value.text.substring(0, start);
+    final pending = _pendingE;
+    _pendingE = null;
+    // Keep the visual-order ေ key usable while storing logical Unicode.
+    if (text == 'ေ' && !RegExp(r'[က-အျ-ှ]$').hasMatch(before)) {
+      _pendingE = start + 1;
+    } else if (start == end &&
+        before.endsWith('ေ') &&
+        ((pending == start && RegExp(r'^[က-အ]$').hasMatch(text)) ||
+            RegExp(r'^[ျ-ှ]$').hasMatch(text))) {
+      _setEditingValue(
+        state,
+        value.text.replaceRange(start - 1, start, '$textေ'),
+        start + text.length,
+      );
+      return;
+    }
     final updatedText = value.text.replaceRange(start, end, text);
     state.userUpdateTextEditingValue(
       TextEditingValue(
@@ -192,6 +299,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   }
 
   void _backspace() {
+    _pendingE = null;
     final state = _focusedEditable();
     if (state == null) return;
     final value = state.textEditingValue;
@@ -249,6 +357,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   }
 
   void _handleDragStart(DragStartDetails details) {
+    _dragging = true;
     _dragStartPosition = _currentPosition;
     _dragStartGlobal = details.globalPosition;
   }
@@ -265,78 +374,141 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   }
 
   void _handleDragEnd([DragEndDetails? details]) {
-    unawaited(_persistPreferences());
+    setState(() => _dragging = false);
+    _persistPreferences();
   }
 
-  int get _rowCount {
-    if (_page == _KeyboardPage.symbols) return 4;
-    return _language == KeyboardLanguage.myanmar ? 5 : 3;
+  void _resizeStartDrag(DragStartDetails details) {
+    _handleDragStart(details);
+    _resizeStart = _lastPanelSize;
+    _resizeOrigin = _currentPosition + Offset(0, _resizeStart.height);
   }
+
+  Size _fitSize(Size size, Size screen) {
+    final maxWidth = screen.width;
+    final maxHeight = math.min(
+      screen.height,
+      math.max(188.0, screen.height * .62),
+    );
+    return Size(
+      size.width.clamp(math.min(288.0, maxWidth), maxWidth),
+      size.height.clamp(math.min(188.0, maxHeight), maxHeight),
+    );
+  }
+
+  void _resize(DragUpdateDetails details) {
+    final delta = details.globalPosition - _dragStartGlobal;
+    final size = _fitSize(
+      Size(_resizeStart.width + delta.dx, _resizeStart.height - delta.dy),
+      _lastScreenSize,
+    );
+    setState(() {
+      _preferredSize = size;
+      _position = _clampPosition(
+        _resizeOrigin - Offset(0, size.height),
+        _lastScreenSize,
+        size,
+      );
+    });
+  }
+
+  // Automatic movement is temporary. Only a manual drag changes the saved anchor.
+  Rect _placePanel(Size screen, Size size) {
+    final anchor =
+        _position ??
+        Offset(
+          (screen.width - size.width) * .16,
+          screen.height - size.height - 12,
+        );
+    final preferred = _clampPosition(anchor, screen, size);
+    final field = _fieldRect;
+    if (_dragging || field == null || !(preferred & size).overlaps(field)) {
+      return preferred & size;
+    }
+    final candidates =
+        [
+          Offset(field.left - size.width, preferred.dy),
+          Offset(field.right, preferred.dy),
+          Offset(preferred.dx, field.top - size.height),
+          Offset(preferred.dx, field.bottom),
+        ]..sort(
+          (a, b) => (a - preferred).distanceSquared.compareTo(
+            (b - preferred).distanceSquared,
+          ),
+        );
+    for (final offset in candidates) {
+      final rect = _clampPosition(offset, screen, size) & size;
+      if (!rect.overlaps(field)) return rect;
+    }
+    final above = field.top > screen.height - field.bottom;
+    final height = math.min(
+      size.height,
+      above ? field.top : screen.height - field.bottom,
+    );
+    if (height < 145) return preferred & size;
+    return Offset(preferred.dx, above ? 0 : screen.height - height) &
+        Size(size.width, height);
+  }
+
+  int get _rowCount =>
+      _page == _KeyboardPage.symbols || _language == KeyboardLanguage.myanmar
+      ? 4
+      : 3;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final screen = constraints.biggest;
-        final validScreen = screen.width > 0 && screen.height > 0;
-        final showKeyboard = validScreen && _hasFieldFocus;
-        if (!showKeyboard) {
-          return Stack(fit: StackFit.expand, children: [widget.child]);
-        }
-        if (_minimized) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        _measureField();
+        return false;
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final screen = constraints.biggest;
+          final validScreen = screen.width >= 260 && screen.height >= 145;
+          final showKeyboard = validScreen && _enabled.value && _field != null;
+          if (!showKeyboard) {
+            return Stack(fit: StackFit.expand, children: [widget.child]);
+          }
+          if (_minimized) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [widget.child, _buildRestorePill(context, screen)],
+            );
+          }
+
+          _measureField();
+          final rows = _rowCount;
+          final preferred =
+              _preferredSize ??
+              Size(math.min(416, screen.width - 12), rows == 4 ? 264 : 224);
+          final rect = _placePanel(screen, _fitSize(preferred, screen));
+          final panelSize = rect.size;
+          final position = rect.topLeft;
+          final keyWidth =
+              (panelSize.width - _sidePadding * 2 - _keyGap * 9) / 10;
+          final keyHeight =
+              (panelSize.height - _verticalChrome - (rows - 1) * _rowGap) /
+              rows;
+          _currentPosition = position;
+          _lastScreenSize = screen;
+          _lastPanelSize = panelSize;
+
           return Stack(
             fit: StackFit.expand,
-            children: [widget.child, _buildRestorePill(context, screen)],
+            children: [
+              widget.child,
+              _buildPanel(
+                context,
+                position: position,
+                panelSize: panelSize,
+                keyWidth: keyWidth,
+                keyHeight: keyHeight,
+              ),
+            ],
           );
-        }
-
-        final rows = _rowCount;
-        final panelWidth = math.min(860.0, math.max(0.0, screen.width - 24.0));
-        const innerPadding = _sidePadding * 2;
-        const gridGaps = (_keyGap * 9);
-        final keyWidth = math.max(
-          0.0,
-          (panelWidth - innerPadding - gridGaps) / 10,
-        );
-        final maxRowsHeight = math.max(
-          60.0,
-          screen.height - 24.0 - _verticalChrome,
-        );
-        final availableKeyHeight =
-            (maxRowsHeight - (rows - 1) * _rowGap) / rows;
-        final keyHeight = availableKeyHeight.clamp(26.0, 46.0).toDouble();
-        final rowsHeight = rows * keyHeight + (rows - 1) * _rowGap;
-        final panelHeight = _verticalChrome + rowsHeight;
-        final panelSize = Size(panelWidth, panelHeight);
-
-        final defaultPosition = Offset(
-          (screen.width - panelWidth) / 2,
-          screen.height - panelHeight - 12,
-        );
-        final position = _clampPosition(
-          _position ?? defaultPosition,
-          screen,
-          panelSize,
-        );
-        _currentPosition = position;
-        _lastScreenSize = screen;
-        _lastPanelSize = panelSize;
-
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            widget.child,
-            _buildPanel(
-              context,
-              position: position,
-              panelSize: panelSize,
-              keyWidth: keyWidth,
-              keyHeight: keyHeight,
-              rows: rows,
-            ),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 
@@ -346,7 +518,6 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     required Size panelSize,
     required double keyWidth,
     required double keyHeight,
-    required int rows,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final panelColor = scheme.surfaceContainerHigh;
@@ -358,6 +529,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     Widget buildKey({
       required String keyId,
       required VoidCallback onTap,
+      VoidCallback? onLongPress,
       String? label,
       IconData? icon,
       double fontSize = 22,
@@ -372,19 +544,24 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
         background: background ?? keyColor,
         foreground: foreground ?? keyForeground,
         onTap: onTap,
+        onLongPress: onLongPress,
       );
     }
 
-    Widget letterKey(String letter, {bool myanmar = false}) {
+    Widget letterKey(String letter, {bool myanmar = false, String? alternate}) {
       final display = myanmar
           ? letter
           : (_shift ? letter.toUpperCase() : letter);
       return buildKey(
         keyId: letter,
         label: display,
+        onLongPress: alternate == null ? null : () => _insertText(alternate),
         fontSize: myanmar ? 21 : 23,
         onTap: myanmar
-            ? () => _insertText(letter)
+            ? () {
+                _insertText(letter);
+                if (_shift) setState(() => _shift = false);
+              }
             : () => _typeEnglishLetter(letter),
       );
     }
@@ -464,12 +641,25 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
         ),
       ]);
     } else {
-      for (var rowIndex = 0; rowIndex < _myanmarRows.length; rowIndex++) {
-        final row = _myanmarRows[rowIndex];
+      final layout = _shift ? _myanmarShiftRows : _myanmarRows;
+      for (var i = 0; i < layout.length; i++) {
+        final last = i == layout.length - 1;
         rowWidgets.add(
           fixedRow([
-            for (final character in row) letterKey(character, myanmar: true),
-            if (rowIndex == _myanmarRows.length - 1) backspaceKey(),
+            if (last)
+              buildKey(
+                keyId: 'shift',
+                icon: Icons.keyboard_capslock_rounded,
+                background: _shift ? scheme.primaryContainer : specialKeyColor,
+                onTap: _toggleShift,
+              ),
+            for (var j = 0; j < layout[i].length; j++)
+              letterKey(
+                layout[i][j],
+                myanmar: true,
+                alternate: _shift ? null : _myanmarShiftRows[i][j],
+              ),
+            if (last) backspaceKey(),
           ]),
         );
       }
@@ -542,38 +732,41 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       onPanCancel: _handleDragEnd,
       child: Row(
         children: [
-          Expanded(
-            child: Row(
-              children: [
-                Icon(
-                  _page == _KeyboardPage.symbols
-                      ? Icons.dialpad_rounded
-                      : Icons.keyboard_alt_outlined,
-                  size: 16,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
+          if (_lastPanelSize.width < 340)
+            const Spacer()
+          else
+            Expanded(
+              child: Row(
+                children: [
+                  Icon(
                     _page == _KeyboardPage.symbols
-                        ? '$languageLabel · ?123'
-                        : languageLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurfaceVariant,
-                      fontFamilyFallback: _keyboardFallback,
+                        ? Icons.dialpad_rounded
+                        : Icons.keyboard_alt_outlined,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      _page == _KeyboardPage.symbols
+                          ? '$languageLabel · ?123'
+                          : languageLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                        fontFamilyFallback: _keyboardFallback,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           Container(
             key: const Key('keyboard-drag-handle'),
-            width: 58,
+            width: MediaQuery.sizeOf(context).width < 360 ? 32 : 58,
             height: 22,
             decoration: BoxDecoration(
               color: scheme.onSurface.withValues(alpha: 0.1),
@@ -619,6 +812,26 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
             tooltip: 'Minimize keyboard',
             onTap: _minimize,
           ),
+          Semantics(
+            label: 'Resize keyboard',
+            child: GestureDetector(
+              key: const Key('keyboard-resize-handle'),
+              behavior: HitTestBehavior.opaque,
+              onPanStart: _resizeStartDrag,
+              onPanUpdate: _resize,
+              onPanEnd: _handleDragEnd,
+              onPanCancel: _handleDragEnd,
+              child: SizedBox(
+                width: 34,
+                height: 30,
+                child: Icon(
+                  Icons.open_in_full_rounded,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -635,6 +848,10 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     final toggleLabel = _page == _KeyboardPage.symbols
         ? (_language == KeyboardLanguage.english ? 'ABC' : 'ကခ')
         : '?123';
+    final punctuation =
+        _language == KeyboardLanguage.myanmar && _page == _KeyboardPage.letters
+        ? '။'
+        : '.';
     final spaceLabel = _language == KeyboardLanguage.english
         ? 'space'
         : 'ကွက်လပ်';
@@ -667,11 +884,12 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           flex: 9,
           child: _KeyboardKey(
             key: const Key('key-period'),
-            label: '.',
+            label: punctuation,
             fontSize: 23,
             background: keyColor,
             foreground: keyForeground,
-            onTap: () => _insertText('.'),
+            onTap: () => _insertText(punctuation),
+            onLongPress: punctuation == '။' ? () => _insertText('၊') : null,
           ),
         ),
         Expanded(
@@ -767,12 +985,14 @@ class _KeyboardKey extends StatelessWidget {
     this.label,
     this.icon,
     this.fontSize = 22,
+    this.onLongPress,
     super.key,
   });
 
   final String? label;
   final IconData? icon;
   final double fontSize;
+  final VoidCallback? onLongPress;
   final Color background;
   final Color foreground;
   final VoidCallback onTap;
@@ -808,6 +1028,7 @@ class _KeyboardKey extends StatelessWidget {
         splashColor: foreground.withValues(alpha: 0.12),
         highlightColor: foreground.withValues(alpha: 0.08),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Center(child: child),
       ),
     );

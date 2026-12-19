@@ -10,7 +10,8 @@ Tasks sample app in `android_app_builder/flutter_app`.
 - Local-first POS workflows backed entirely by the on-device JSON database:
   - Cashier search, category filter, cart, payment method, checkout, and receipt.
   - Products with cost/sale price, unit, brand, categories, suppliers, opening
-    stock, stock adjustments, and stock movement history.
+    stock, stock adjustments, stock movement history and reusable Gallery photos.
+    Price and quantity fields accept both Myanmar and Western digits.
   - Categories, brands, and suppliers CRUD with reference protection.
   - Sales & vouchers with daily/monthly/yearly filtering, totals, profit, and
     receipt review.
@@ -23,7 +24,7 @@ Tasks sample app in `android_app_builder/flutter_app`.
 - In-app floating on-screen keyboard (Gboard-style) with movable panel,
   English QWERTY, Myanmar Unicode tap layout (consonants, medials, vowels,
   tones, asat, digits and punctuation), symbols page, shift, backspace, Enter,
-  space, period, minimize/restore, and language/position persistence.
+  space, period, minimize/restore, and saved language, size and position.
 
 ## Floating Myanmar Unicode + English keyboard
 
@@ -35,20 +36,20 @@ runtime used on the RK3568 Debian device:
 - Appears automatically when an editable text field gets focus and hides when
   focus leaves the field.
 - Toggle between **English** (QWERTY) and **မြန်မာ** in the toolbar. The
-  Myanmar layout is direct tap-style Unicode (no transliteration):
-  - 33 consonants across the first rows, then vowels/medials/tones:
-    `ိ ီ ု ူ ေ ဲ ာ ါ ့ း ံ ် ျ ြ ွ ှ`.
-  - `?123` switches to Latin digits `1-0`, Myanmar digits `၁-၀`, common
-    symbols, and Myanmar punctuation `။ ၊`. `္` is available on the symbols
-    page.
-  - Shift (English), backspace (removes one code point per tap), Enter
-    (newline in multiline fields, otherwise performs the field action), space,
-    and period are included.
-- Drag the toolbar/handle to move the keyboard; it is clamped to the screen
-  edges and remembered in `keyboard_prefs.json` next to `pos_data.json`
-  (language and position). The minimize button collapses it to a small
-  draggable-size restore pill while the field stays focused. Tapping keys uses
-  `TextFieldTapRegion` so typing does not unfocus the active field.
+  Myanmar layout uses a compact four-row arrangement based on the
+  [Unicode CLDR Myanmar keyboard](https://www.unicode.org/cldr/charts/43/keyboards/layouts/my.html).
+  Tap Shift or hold a key for alternate characters. The keyboard accepts a
+  leading ေ at the start of a syllable, including sequences like ေ + က + ျ
+  which produce ကျေ. Use `?123` for symbols and both digit sets. Numeric
+  fields open on that page automatically.
+- Drag the toolbar to move the panel. Drag the upper-right diagonal arrows
+  right and up to enlarge it, left and down to shrink it. Default sizes on
+  a 1024×600 display are 416×224 for English and 416×264 for Myanmar.
+  Resizing sets a common size for both languages. Focusing a covered field
+  moves or temporarily shortens the panel without changing the saved size.
+- The panel stores language, manual position and size in `keyboard_prefs.json`
+  beside the database on Linux and Android, or in browser preferences on web.
+  Minimize to reach other controls. Tap the keyboard pill to restore it.
 - Insertion replaces the current selection and inserts at the cursor using
   `EditableTextState.userUpdateTextEditingValue`, so all existing POS fields
   (login, products, customers/suppliers, settings, dialogs, etc.) receive
@@ -61,6 +62,48 @@ runtime used on the RK3568 Debian device:
 The keyboard is covered by `test/floating_keyboard_test.dart` (English and
 Myanmar typing, Unicode insertion, selection replacement, backspace, symbols,
 Enter, drag/clamp, minimize/restore, focus retention, and 1024x600 layout).
+
+## Product Gallery and USB webcam
+
+- Open **Gallery → Camera → Take photo** to save a picture. Tap a thumbnail
+  to view it at full size. In **Add product** or **Edit product**, choose
+  **Gallery** to reuse a picture or **Camera** to take and attach one directly.
+  Removing the attachment leaves the photo in Gallery. Photos are optional.
+- Captures are JPEG files under `gallery/` next to `pos_data.json`. Back up
+  the entire directory including the photos. The product stores a relative
+  reference. Existing URL or path values are preserved on edit but do not
+  render as Gallery photos.
+- Camera capture targets Linux / flutter-elinux. Use a V4L2 USB webcam with
+  access to `/dev/video*` for the app user. GStreamer supplies the live preview
+  and JPEG encoder. On Debian the packages are `gstreamer1.0-tools`,
+  `gstreamer1.0-plugins-base` and `gstreamer1.0-plugins-good`. Use the camera
+  selector if multiple video nodes appear. After connecting a webcam, press
+  **Retry** or refresh the device list.
+
+## Device settings and database backups
+
+The owner can turn **Settings → On-screen keyboard** off when using a
+physical keyboard. This also affects sign-in and persists across restarts.
+The saved keyboard language, size and position stay intact.
+
+Linux and flutter-elinux include **Settings → Database backups**.
+
+- **Back up now** writes the full POS JSON database to `/tmp/json_backup/`.
+  A filename such as `pos_2026-12-19_18-00-00.000-a41f32dd.json` uses
+  device-local time. Each file includes accounts and their password hashes.
+  Only the app's OS user has read/write access to newly created backups.
+- Enable **Daily backup** and select a local time. To reschedule, choose
+  **Change time**. The scheduler runs while the app is open, including the
+  sign-in screen. One overdue backup runs at the next launch. The schedule
+  lives in `backup_schedule.json` beside the live database.
+- **Restore database** lists JSON files directly under `/tmp/json_backup/`.
+  Select a trusted file and confirm replacement. The app checks the database
+  structure and owner account and saves a separate copy of the current
+  database before replacing it. Sign in with credentials from the restored
+  database. Device preferences and the schedule are unchanged.
+- **Temporary storage can be cleared on reboot.** Copy important backups to
+  persistent storage. The database includes Gallery references only. Keep a
+  separate copy of the `gallery/` directory for migration or disaster recovery.
 
 ## Local JSON database
 
@@ -114,7 +157,7 @@ they have not been validated on DWIN hardware yet.
 
 ## Deploy to RK3568 Debian device via ADB
 
-See [DEPLOY_ADB.md](DEPLOY_ADB.md) for the step-by-step ADB deployment guide:
+See [02_DEPLOY_ADB.md](02_DEPLOY_ADB.md) for the step-by-step ADB deployment guide:
 connecting to the device over ADB, pushing the ARM64 GBM release bundle,
 installing the systemd service, disabling LightDM/Xorg and switching the boot
 target to `multi-user.target` so the Flutter POS app starts directly on boot.

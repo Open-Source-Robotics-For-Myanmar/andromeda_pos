@@ -73,6 +73,39 @@ flutter-elinux build elinux \
 > `/userdata/andromeda_pos/pos_data.json` နဲ့
 > `/userdata/andromeda_pos/keyboard_prefs.json` မှာ သိမ်းပါတယ်။
 
+### Gallery နဲ့ USB webcam
+
+ပုံတွေကို `/userdata/andromeda_pos/gallery/` မှာ JPEG ဖိုင်အဖြစ် သိမ်းပါတယ်။
+Backup ပြန်တင်တဲ့အခါ ဒီ folder ကိုပါ ထည့်ပေးပါ။ USB webcam အတွက်
+service user မှာ `/dev/video*` ကို အသုံးပြုခွင့် ရှိရပါမယ်။
+Device မှာ GStreamer ပါမပါ အောက်က command တွေနဲ့ စစ်နိုင်ပါတယ်။
+
+```bash
+adb shell 'ls -l /dev/video*'
+adb shell 'gst-launch-1.0 --version'
+adb shell 'for plugin in v4l2src decodebin videorate videoconvert videoscale jpegdec jpegenc fdsink; do gst-inspect-1.0 "$plugin" >/dev/null || echo "Missing $plugin"; done'
+```
+
+Debian မှာ လိုအပ်တဲ့ package တွေက `gstreamer1.0-tools`၊
+`gstreamer1.0-plugins-base` နဲ့ `gstreamer1.0-plugins-good` ဖြစ်ပါတယ်။
+**Gallery → Camera** မှာ preview မြင်ရရင် **Take photo** နှိပ်ပါ။
+Video device တစ်ခုထက်ပိုရင် အပေါ်က စာရင်းမှာ ပြောင်းရွေးနိုင်ပါတယ်။
+Webcam ကို နောက်မှတပ်ရင် **Retry** နှိပ်ပါ။
+
+### Settings မှာ Keyboard နဲ့ Database backup သတ်မှတ်ခြင်း
+
+- **On-screen keyboard** ပိတ်ထားရင် Login မှာပါ keyboard မပေါ်တော့လို့
+  physical keyboard ချိတ်ပြီးမှ ပိတ်သုံးပါ။
+- **Back up now** နှိပ်ရင် `/tmp/json_backup/` ထဲမှာ ရက်စွဲ၊ အချိန်ပါတဲ့ JSON ဖိုင်
+  သိမ်းပေးပါတယ်။ Service user က ဒီ folder မှာ ဖတ်၊ ရေးခွင့် ရှိရပါမယ်။
+- **Daily backup** ကိုဖွင့်ပြီး စက်ရဲ့ဒေသစံတော်ချိန်အတိုင်း နာရီ၊ မိနစ်ရွေးပါ။
+  App ပိတ်ထားချိန်မှာ လွတ်သွားရင် ပြန်ဖွင့်တဲ့အခါ တစ်ကြိမ်ယူပေးပါတယ်။
+- **Restore database** မှာ ဒီ folder ထဲက JSON ရွေးပြီး အတည်ပြုပါ။
+  လက်ရှိ database ကိုလည်း backup တစ်ခု အရင်သိမ်းပါတယ်။
+  ပြန်တင်ပြီးရင် backup ထဲက account နဲ့ ပြန်ဝင်ပါ။
+- **စက်ပြန်ဖွင့်ရင် /tmp ထဲကဖိုင်တွေ ပျောက်နိုင်ပါတယ်။** အရေးကြီးတဲ့ JSON နဲ့
+  `/userdata/andromeda_pos/gallery/` ပုံတွေကို သီးခြားကူးထားပါ။
+
 ## 2. Device ပေါ်ကို bundle push လုပ်ခြင်း
 
 ```bash
@@ -149,7 +182,9 @@ adb shell 'df -h /userdata; ls -la /userdata/andromeda_pos'
 ```
 
 - `/userdata/andromeda_pos/pos_data.json` — POS database
-- `/userdata/andromeda_pos/keyboard_prefs.json` — keyboard language/position
+- `/userdata/andromeda_pos/keyboard_prefs.json` — keyboard on/off, language, position and size
+- `/userdata/andromeda_pos/gallery/` — product photos
+- `/userdata/andromeda_pos/backup_schedule.json` — daily backup schedule
 - Data အဟောင်းကို မဖျက်ချင်ရင် ဒီအဆင့်မှာ `pos_data.json` ကို မဖျက်ပါနဲ့။
 - လိုအပ်ရင် backup ကူးထားနိုင်ပါတယ်:
 
@@ -600,7 +635,8 @@ flutter-elinux build elinux \
 ပြောင်းပါ။ Data files များ:
 
 - `<POS_DATA_DIR>/pos_data.json` — POS local JSON database
-- `<POS_DATA_DIR>/keyboard_prefs.json` — keyboard language/position
+- `<POS_DATA_DIR>/keyboard_prefs.json` — keyboard on/off, language, position and size
+- `<POS_DATA_DIR>/gallery/` — product photos
 
 Generic Linux device မှာ `linaro` user မရှိရင် service user အသစ်
 ဖန်တီးနိုင်ပါတယ် (ဥပမာ Debian/Ubuntu):

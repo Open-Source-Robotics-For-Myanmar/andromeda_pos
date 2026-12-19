@@ -212,6 +212,9 @@ class PosService {
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) throw const PosException('Product name is required.');
+    if (!actualPrice.isFinite || !salePrice.isFinite) {
+      throw const PosException('Enter valid prices.');
+    }
     if (actualPrice < 0 || salePrice < 0) {
       throw const PosException('Prices cannot be negative.');
     }
