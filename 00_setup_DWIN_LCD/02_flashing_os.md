@@ -24,7 +24,12 @@ sudo ./00_setup_DWIN_LCD/Linux_Upgrade_Tool/upgrade_tool uf 00_setup_DWIN_LCD/DM
 
 ## OS တက်လာပြီဆိုရင် Network Cable ချိတ်ပါ။ 
 
-> nmap နဲ့ ip ရှာဖွေ၊ adb shell ပွင့်နေပါလိမ့်မယ်။ အောက်မှာ ip ပြောင်းပေးရပါမယ်။ 
+> nmap နဲ့ ip ရှာဖွေ၊ adb port ပွင့်နေပါလိမ့်မယ်။ အောက်မှာ ip ပြောင်းပေးရပါမယ်။ 
+
+```bash
+# router ip ထည့်ပါ။
+nmap -vv 192.168.1.2-30 
+```
 
 ```bash
 # Discovered open port 5555/tcp on 192.168.1.10
@@ -52,6 +57,8 @@ EOF
 cat /etc/default/locale
 locale -a
 
+# Reboot ချပါက US language သက်ရောက်မည်။
+
 ```
 
 ## Datetime မှန်ကန်အောင် Internet Network Cable ချိတ်ထားတဲ့အတွက် Time sync လုပ်ပါ။ 
@@ -59,8 +66,23 @@ locale -a
 
 ```bash
 
-adb shell date
-adb shell timedatectl
-adb shell 'timedatectl set-timezone Asia/Yangon'
+date
+timedatectl
+timedatectl set-timezone Asia/Yangon
+
+systemctl enable --now ntp
+
+systemctl enable --now ntp
+systemctl status ntp
+ntpq -p
+
+
+```
+
+```
+### Output အခြေအနေ ရှင်းလင်းချက်
+
+• *v417889.hosted-... (ရှေ့ဆုံးမှာ * ခရေပွင့် ပါနေခြင်း): ntpd က အဓိက NTP server နဲ့ ချိတ်ဆက်ပြီး အချိန်ညှိနေပြီ ဖြစ်ပါတယ်။ Offset က +1.118 ms (၁ မီလီစက္ကန့်ကျော်လေးပဲ ကွာတော့တာ) မို့ စက်နာရီက လက်ရှိ Myanmar Time (20:07:23 +0630) နဲ့ တိတိကျကျ ကိုက်ညီနေပါပြီ။
+• System clock synchronized: no / NTP service: n/a လို့ ပြနေရခြင်း: timedatectl က systemd-timesyncd (ဒါမှမဟုတ် chronyd) ကိုပဲ တိုက်ရိုက် ဖတ်တတ်တာ ဖြစ်ပြီး classic ntp daemon ကို မသိလို့ အခုလို ပြနေတာပါ။ တကယ်တမ်း နောက်ကွယ်မှာ ntpd က အချိန်မှန်အောင် ပုံမှန် ညှိပေးနေပါတယ်။
 
 ```

@@ -1,0 +1,4 @@
+# The Dockerfile does not COPY anything from this build context.
+# Keep the large Debian image and the flashing tool out of the context.
+DMG10600C101-40WTCZOS-1.img
+Linux_Upgrade_Tool/
