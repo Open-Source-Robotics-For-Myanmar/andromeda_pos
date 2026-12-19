@@ -112,7 +112,24 @@ The Android platform files are for toolbox-based development. The Linux
 flutter-elinux build and RK3568 image packaging workflow are described below;
 they have not been validated on DWIN hardware yet.
 
+## Deploy to RK3568 Debian device via ADB
+
+See [DEPLOY_ADB.md](DEPLOY_ADB.md) for the step-by-step ADB deployment guide:
+connecting to the device over ADB, pushing the ARM64 GBM release bundle,
+installing the systemd service, disabling LightDM/Xorg and switching the boot
+target to `multi-user.target` so the Flutter POS app starts directly on boot.
+It also covers other Linux devices with different desktop environments and
+kernels, plus minimal kernel + shell devices without a desktop environment
+(architecture/libc checks, runtime libraries, kernel DRM/GBM/GPU requirements,
+data directory, permissions, and OpenRC/SysV/BusyBox autostart).
+
 ## flutter-elinux setup (Linux / ARM64)
+
+For a complete step-by-step host setup guide (installing host packages,
+cloning `flutter-elinux` and Flutter, downloading engine artifacts, creating
+the eLinux project, preparing the ARM64 sysroot, cross-building, and common
+errors), see
+[01_HOWTOSETUP_flutter_for_embedded.md](01_HOWTOSETUP_flutter_for_embedded.md).
 
 The RK3568 Debian target uses `flutter-elinux` with the **GBM** backend (direct
 DRM/GBM rendering, no desktop environment, Wayland, or X11).
