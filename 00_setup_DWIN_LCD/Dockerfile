@@ -48,7 +48,6 @@ RUN apt-get update \
       locales \
       python3 \
       sudo \
-      which \
       build-essential \
       clang \
       lld \
