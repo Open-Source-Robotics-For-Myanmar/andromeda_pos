@@ -6,6 +6,7 @@ import 'screens/first_run_setup_page.dart';
 import 'screens/home_page.dart';
 import 'screens/login_page.dart';
 import 'theme.dart';
+import 'widgets/floating_keyboard.dart';
 
 class AndromedaPosApp extends StatefulWidget {
   const AndromedaPosApp({required this.repository, super.key});
@@ -35,6 +36,8 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
       title: 'Andromeda POS',
       debugShowCheckedModeBanner: false,
       theme: buildPosTheme(),
+      builder: (context, child) =>
+          FloatingKeyboardHost(child: child ?? const SizedBox.shrink()),
       home: FutureBuilder<bool>(
         future: _hasUsers,
         builder: (context, snapshot) {

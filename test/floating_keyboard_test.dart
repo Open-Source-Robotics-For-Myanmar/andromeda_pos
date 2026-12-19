@@ -1,0 +1,247 @@
+import 'package:andromeda_pos/theme.dart';
+import 'package:andromeda_pos/widgets/floating_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+Widget _testApp({required TextEditingController controller, int maxLines = 1}) {
+  return MaterialApp(
+    theme: buildPosTheme(),
+    builder: (context, child) =>
+        FloatingKeyboardHost(child: child ?? const SizedBox.shrink()),
+    home: Scaffold(
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            TextField(
+              key: const Key('test-field'),
+              controller: controller,
+              maxLines: maxLines,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _openKeyboard(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('test-field')));
+  await tester.pump();
+  expect(find.byKey(const Key('floating-keyboard')), findsOneWidget);
+}
+
+Future<void> _tapKey(WidgetTester tester, String keyId) async {
+  await tester.tap(find.byKey(Key('key-$keyId')));
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('floating keyboard appears on focus and types English text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller));
+
+    expect(find.byKey(const Key('floating-keyboard')), findsNothing);
+    await _openKeyboard(tester);
+
+    await _tapKey(tester, 'q');
+    expect(controller.text, 'q');
+
+    await _tapKey(tester, 'shift');
+    await _tapKey(tester, 'w');
+    await _tapKey(tester, 'e');
+    expect(controller.text, 'qWe');
+
+    await _tapKey(tester, 'space');
+    await _tapKey(tester, 'symbols-toggle');
+    expect(find.byKey(const Key('key-symbol-1')), findsOneWidget);
+    await _tapKey(tester, 'symbol-1');
+    await _tapKey(tester, 'symbol-2');
+    expect(controller.text, 'qWe 12');
+
+    await _tapKey(tester, 'symbols-toggle');
+    await _tapKey(tester, 'backspace');
+    expect(controller.text, 'qWe 1');
+    await _tapKey(tester, 'period');
+    expect(controller.text, 'qWe 1.');
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(find.byKey(const Key('floating-keyboard')), findsNothing);
+  });
+
+  testWidgets('Myanmar layout inserts Unicode and backspace undoes one key', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller));
+    await _openKeyboard(tester);
+
+    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.pump();
+    expect(find.byKey(const Key('key-က')), findsOneWidget);
+    expect(find.byKey(const Key('key-symbol-1')), findsNothing);
+
+    for (final key in ['မ', 'ြ', 'န', '်', 'မ', 'ာ']) {
+      await _tapKey(tester, key);
+    }
+    expect(controller.text, 'မြန်မာ');
+
+    await _tapKey(tester, 'backspace');
+    expect(controller.text, 'မြန်မ');
+
+    controller.value = const TextEditingValue(
+      text: '',
+      selection: TextSelection.collapsed(offset: 0),
+    );
+    await tester.pump();
+    for (final key in ['က', 'ျ', 'ာ']) {
+      await _tapKey(tester, key);
+    }
+    expect(controller.text, 'ကျာ');
+    await _tapKey(tester, 'space');
+    expect(controller.text, 'ကျာ ');
+
+    await tester.tap(find.byKey(const Key('keyboard-language-en')));
+    await tester.pump();
+    expect(find.byKey(const Key('key-q')), findsOneWidget);
+  });
+
+  testWidgets('floating keyboard can be dragged, minimized, and restored', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller));
+    await _openKeyboard(tester);
+
+    final panel = find.byKey(const Key('floating-keyboard'));
+    final handle = find.byKey(const Key('keyboard-drag-handle'));
+    final initial = tester.getRect(panel);
+
+    await tester.drag(handle, const Offset(-90, -120));
+    await tester.pumpAndSettle();
+    final moved = tester.getRect(panel);
+    expect(moved.left, closeTo(initial.left - 90, 1));
+    expect(moved.top, closeTo(initial.top - 120, 1));
+
+    await tester.drag(handle, const Offset(5000, 5000));
+    await tester.pumpAndSettle();
+    final clampedBottomRight = tester.getRect(panel);
+    expect(clampedBottomRight.right, lessThanOrEqualTo(1100));
+    expect(clampedBottomRight.bottom, lessThanOrEqualTo(800));
+
+    await tester.drag(handle, const Offset(-5000, -5000));
+    await tester.pumpAndSettle();
+    final clampedTopLeft = tester.getRect(panel);
+    expect(clampedTopLeft.left, greaterThanOrEqualTo(0));
+    expect(clampedTopLeft.top, greaterThanOrEqualTo(0));
+
+    await tester.tap(find.byKey(const Key('keyboard-minimize')));
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(find.byKey(const Key('keyboard-restore-button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('keyboard-restore-button')));
+    await tester.pump();
+    expect(panel, findsOneWidget);
+
+    // Tapping the keyboard must not remove focus from the text field.
+    await _tapKey(tester, 'q');
+    expect(controller.text, 'q');
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(find.byKey(const Key('keyboard-restore-button')), findsNothing);
+  });
+
+  testWidgets('keyboard inserts at selection and Enter adds a newline', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller, maxLines: 3));
+    await _openKeyboard(tester);
+
+    controller.value = const TextEditingValue(
+      text: 'Hello world',
+      selection: TextSelection(baseOffset: 6, extentOffset: 11),
+    );
+    await tester.pump();
+    await _tapKey(tester, 'q');
+    expect(controller.text, 'Hello q');
+
+    controller.value = const TextEditingValue(
+      text: 'Hello q',
+      selection: TextSelection.collapsed(offset: 5),
+    );
+    await tester.pump();
+    await _tapKey(tester, 'symbols-toggle');
+    await _tapKey(tester, 'symbol-!');
+    expect(controller.text, 'Hello! q');
+
+    await _tapKey(tester, 'symbols-toggle');
+    await _tapKey(tester, 'enter');
+    expect(controller.text, 'Hello!\n q');
+
+    await _tapKey(tester, 'w');
+    expect(controller.text, 'Hello!\nw q');
+  });
+
+  testWidgets('keyboard fits the 1024x600 device in both languages', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_testApp(controller: controller));
+    await _openKeyboard(tester);
+
+    final panel = find.byKey(const Key('floating-keyboard'));
+    final englishRect = tester.getRect(panel);
+    expect(englishRect.left, greaterThanOrEqualTo(0));
+    expect(englishRect.top, greaterThanOrEqualTo(0));
+    expect(englishRect.right, lessThanOrEqualTo(1024));
+    expect(englishRect.bottom, lessThanOrEqualTo(600));
+
+    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.pump();
+    final myanmarRect = tester.getRect(panel);
+    expect(myanmarRect.left, greaterThanOrEqualTo(0));
+    expect(myanmarRect.top, greaterThanOrEqualTo(0));
+    expect(myanmarRect.right, lessThanOrEqualTo(1024));
+    expect(myanmarRect.bottom, lessThanOrEqualTo(600));
+    expect(myanmarRect.height, greaterThan(englishRect.height));
+    expect(find.byKey(const Key('key-က')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

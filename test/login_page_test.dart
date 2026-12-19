@@ -31,6 +31,7 @@ void main() {
       find.byKey(const Key('owner-password-confirmation')),
       'strong-pass-1',
     );
+    await _minimizeKeyboard(tester);
     await tester.ensureVisible(find.byKey(const Key('create-owner')));
     await tester.tap(find.byKey(const Key('create-owner')));
     await tester.pumpAndSettle(const Duration(seconds: 2));
@@ -47,9 +48,19 @@ void main() {
       'cashier@example.com',
     );
     await tester.enterText(find.byKey(const Key('password')), 'strong-pass-1');
+    await _minimizeKeyboard(tester);
     await tester.tap(find.byKey(const Key('sign-in')));
     await tester.pumpAndSettle(const Duration(seconds: 2));
     expect(find.text('Good day, Cashier'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _minimizeKeyboard(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  final minimize = find.byKey(const Key('keyboard-minimize'));
+  if (minimize.evaluate().isNotEmpty) {
+    await tester.tap(minimize);
+    await tester.pumpAndSettle();
+  }
 }

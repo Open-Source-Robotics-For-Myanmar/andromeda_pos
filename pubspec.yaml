@@ -21,3 +21,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: NotoSansMyanmar
+      fonts:
+        - asset: assets/fonts/NotoSansMyanmarUI-Regular.otf
+        - asset: assets/fonts/NotoSansMyanmarUI-Bold.otf
+          weight: 700

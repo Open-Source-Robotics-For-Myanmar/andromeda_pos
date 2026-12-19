@@ -127,6 +127,7 @@ class _CashierPageState extends State<CashierPage> {
       if (!mounted) return;
       setState(() {
         _cart.clear();
+        _checkingOut = false;
         _future = _load();
       });
       await showReceiptDialog(

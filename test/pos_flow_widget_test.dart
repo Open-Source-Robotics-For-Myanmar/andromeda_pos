@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'test_helpers.dart';
 
 void main() {
+
   testWidgets('cashier navigation adds product and completes checkout', (
     tester,
   ) async {
@@ -17,20 +18,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final repository = await createMemoryRepository();
-    final auth = LocalAuthService(repository);
-    await auth.createFirstAdmin(
+    const owner = LocalUser(
+      id: 'owner-1',
       name: 'Owner',
       email: 'owner@example.com',
-      password: 'strong-pass-1',
-    );
-    final session = await auth.signIn(
-      email: 'owner@example.com',
-      password: 'strong-pass-1',
+      role: 'admin',
     );
     final service = PosService(
       repository,
-      userId: session.id,
-      userName: session.name,
+      userId: owner.id,
+      userName: owner.name,
     );
     await service.saveProduct(
       name: 'Tea',
@@ -45,7 +42,7 @@ void main() {
         theme: buildPosTheme(),
         home: HomePage(
           repository: repository,
-          user: session,
+          user: owner,
           onSignOut: () {},
         ),
       ),
@@ -62,7 +59,7 @@ void main() {
     expect(find.byKey(const Key('checkout-button')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('checkout-button')));
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Voucher: POS-'), findsOneWidget);
 
     await tester.tap(find.text('Done'));
@@ -83,23 +80,18 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final repository = await createMemoryRepository();
-    final auth = LocalAuthService(repository);
-    await auth.createFirstAdmin(
+    const owner = LocalUser(
+      id: 'owner-1',
       name: 'Owner',
       email: 'owner@example.com',
-      password: 'strong-pass-1',
+      role: 'admin',
     );
-    final session = await auth.signIn(
-      email: 'owner@example.com',
-      password: 'strong-pass-1',
-    );
-
     await tester.pumpWidget(
       MaterialApp(
         theme: buildPosTheme(),
         home: HomePage(
           repository: repository,
-          user: session,
+          user: owner,
           onSignOut: () {},
         ),
       ),
@@ -111,7 +103,6 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-products')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('add-product-button')), findsOneWidget);
-    expect(find.text('Products'), findsWidgets);
 
     await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();

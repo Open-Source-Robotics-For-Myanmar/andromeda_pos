@@ -6,6 +6,7 @@ ThemeData buildPosTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamilyFallback: const ['NotoSansMyanmar'],
     colorScheme: ColorScheme.fromSeed(
       seedColor: brand,
       brightness: Brightness.light,
