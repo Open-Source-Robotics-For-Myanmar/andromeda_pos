@@ -27,15 +27,14 @@ Project root နှင့် sysroot များ အဆင်သင့်ဖြ
 
 ```bash
 test -d elinux && echo "eLinux platform is ready"
-TARGET_SYSROOT=/tmp/opencode/rootfs-work/mnt
-CROSS_SYSROOT=/tmp/opencode/cross-sysroot
+TARGET_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/target"
+CROSS_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/cross"
 test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libstdc++.so.6"
 test -f "$CROSS_SYSROOT/usr/include/c++/8/bits/c++config.h"
 ```
 
 Sysroot များကို အခြားနေရာတွင်ထားပါက path များကို ပြောင်းပါ။ ပြင်ဆင်နည်းကို
-[setup guide](../00_setup_DWIN_LCD/03_setup_dev_environment.md) ရဲ့
-**Target Sysroot** အပိုင်းတွင် ကြည့်ပါ။
+[sysroot preparation guide](00_prepare_target_sysroot.md) တွင် ကြည့်ပါ။
 
 ## ARM64 Release Build
 
@@ -43,8 +42,8 @@ Project root မှာ အောက်ပါ command ကို run ပါ။ Pro
 container ထဲသို့ mount လုပ်ပြီး Flutter app ကို ARM64 GBM release အဖြစ် build ပါမယ်။
 
 ```bash
-TARGET_SYSROOT=/tmp/opencode/rootfs-work/mnt
-CROSS_SYSROOT=/tmp/opencode/cross-sysroot
+TARGET_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/target"
+CROSS_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/cross"
 
 docker run --rm -it \
 	-v "$PWD:/workspace" \

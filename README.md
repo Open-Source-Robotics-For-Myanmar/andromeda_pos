@@ -260,7 +260,7 @@ first boot. The JSON database is stored at
 
 The full step-by-step commands, service definitions, and verification checklist
 are in `build_debian_os/README.md`, including Linux flashing with Rockchip's
-`upgrade_tool` (`build_debian_os/tools/Linux_Upgrade_Tool/upgrade_tool uf
+`upgrade_tool` (`build_debian_os/tools/flashing_tool/upgrade_tool uf
 update_flutterelinux.img`). The Windows-only RKDevTool is not required. The
 original `build_debian_os/update.img` must remain unchanged (SHA-256
 `f58aa5204977ed3e83413952265348af50d79566d9cd46893530f1d48644a84f`).

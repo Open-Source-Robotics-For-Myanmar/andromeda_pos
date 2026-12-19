@@ -13,13 +13,13 @@ bash 00_setup_DWIN_LCD/01_download_debian11.sh
 
 ```bash
 lsusb | grep -i 2207
-sudo ./00_setup_DWIN_LCD/Linux_Upgrade_Tool/upgrade_tool ld
+sudo ./00_setup_DWIN_LCD/flashing_tool/upgrade_tool ld
 ```
 
 ## flash လုပ်မယ်။
 
 ```bash
-sudo ./00_setup_DWIN_LCD/Linux_Upgrade_Tool/upgrade_tool uf 00_setup_DWIN_LCD/DMG10600C101-40WTCZOS-1.img
+sudo ./00_setup_DWIN_LCD/flashing_tool/upgrade_tool uf 00_setup_DWIN_LCD/DMG10600C101-40WTCZOS-1.img
 ```
 
 ## OS တက်လာပြီဆိုရင် Network Cable ချိတ်ပါ။ 
