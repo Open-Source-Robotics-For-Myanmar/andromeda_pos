@@ -1,0 +1,22 @@
+[Unit]
+Description=Andromeda POS Flutter eLinux application (GBM)
+After=systemd-user-sessions.service systemd-udev-trigger.service
+RequiresMountsFor=/userdata
+
+[Service]
+Type=simple
+User=linaro
+Group=linaro
+SupplementaryGroups=video input render
+Environment=HOME=/home/linaro
+Environment=XDG_DATA_HOME=/home/linaro/.local/share
+Environment=LD_LIBRARY_PATH=/opt/andromeda_pos/lib
+WorkingDirectory=/opt/andromeda_pos
+ExecStartPre=+/bin/mkdir -p /userdata/andromeda_pos
+ExecStartPre=+/bin/chown linaro:linaro /userdata/andromeda_pos
+ExecStart=/opt/andromeda_pos/andromeda_pos --bundle=/opt/andromeda_pos
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,8 +1,8 @@
 
-## Download Debian 10 image and prepare RKDevTool
+## Download Debian 11 DMG image and prepare RKDevTool
 
 ```bash
-bash 00_setup_DWIN_LCD/01_download_debian11.sh
+bash 00_setup_dwin_lcd_device/01_download_debian11.sh
 ```
 
 ## Recovery Mode ထဲဝင်ပါ။ 
@@ -13,13 +13,13 @@ bash 00_setup_DWIN_LCD/01_download_debian11.sh
 
 ```bash
 lsusb | grep -i 2207
-sudo ./00_setup_DWIN_LCD/flashing_tool/upgrade_tool ld
+sudo ./00_setup_dwin_lcd_device/flashing_tool/upgrade_tool ld
 ```
 
 ## flash လုပ်မယ်။
 
 ```bash
-sudo ./00_setup_DWIN_LCD/flashing_tool/upgrade_tool uf 00_setup_DWIN_LCD/DMG10600C101-40WTCZOS-1.img
+sudo ./00_setup_dwin_lcd_device/flashing_tool/upgrade_tool uf 00_setup_dwin_lcd_device/DMG10600C101-40WTCZOS-1.img
 ```
 
 ## OS တက်လာပြီဆိုရင် Network Cable ချိတ်ပါ။ 

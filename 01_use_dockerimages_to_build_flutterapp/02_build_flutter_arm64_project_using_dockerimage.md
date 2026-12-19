@@ -19,36 +19,36 @@ docker run --rm -it \
 
 ## Host Sysroot ပြင်ဆင်ခြင်း
 
-ARM64 target rootfs နှင့် C++ headers/libraries ပါသော cross-sysroot နှစ်ခုကို
-host ပေါ်မှာ သီးခြားပြင်ဆင်ထားပါ။ ဥပမာအောက်ပါ path များသည် setup guide တွင်
-အသုံးပြုထားသော path များဖြစ်သည်။
+ARM64 target rootfs ကို `00_setup_dwin_lcd_device/DMG10600C101-40WTCZOS-1.img`
+ထဲကနေ ထုတ်ပြီး `00_setup_dwin_lcd_device/.sysroot/target` မှာ ထားပါတယ်။
+ဒီ DMG rootfs က Debian 11 Bullseye ဖြစ်ပြီး GCC 10 headers နဲ့ libraries
+(`libstdc++-10-dev`, `libgcc-10-dev`) တွေ rootfs ထဲမှာ ပါပြီးသားဖြစ်လို့
+သီးခြား `cross-sysroot` မလိုပါဘူး။
 
-Project root နှင့် sysroot များ အဆင်သင့်ဖြစ်ကြောင်း စစ်ပါ:
+Project root နှင့် sysroot အဆင်သင့်ဖြစ်ကြောင်း စစ်ပါ:
 
 ```bash
 test -d elinux && echo "eLinux platform is ready"
-TARGET_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/target"
-CROSS_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/cross"
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libstdc++.so.6"
-test -f "$CROSS_SYSROOT/usr/include/c++/8/bits/c++config.h"
+test -f "$TARGET_SYSROOT/usr/include/c++/10/iostream"
+test -f "$TARGET_SYSROOT/usr/include/aarch64-linux-gnu/c++/10/bits/c++config.h"
 ```
 
-Sysroot များကို အခြားနေရာတွင်ထားပါက path များကို ပြောင်းပါ။ ပြင်ဆင်နည်းကို
+Sysroot ကို အခြားနေရာတွင်ထားပါက path ကို ပြောင်းပါ။ ပြင်ဆင်နည်းကို
 [sysroot preparation guide](00_prepare_target_sysroot.md) တွင် ကြည့်ပါ။
 
 ## ARM64 Release Build
 
-Project root မှာ အောက်ပါ command ကို run ပါ။ Project နှင့် sysroot နှစ်ခုကို
+Project root မှာ အောက်ပါ command ကို run ပါ။ Project နှင့် target sysroot ကို
 container ထဲသို့ mount လုပ်ပြီး Flutter app ကို ARM64 GBM release အဖြစ် build ပါမယ်။
 
 ```bash
-TARGET_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/target"
-CROSS_SYSROOT="$PWD/00_setup_DWIN_LCD/.sysroot/cross"
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 
 docker run --rm -it \
 	-v "$PWD:/workspace" \
 	-v "$TARGET_SYSROOT:/opt/target-sysroot:ro" \
-	-v "$CROSS_SYSROOT:/opt/cross-sysroot:ro" \
 	-w /workspace \
 	romrobotics/flutter_app_builder:arm64 \
 	bash -ec '
@@ -59,7 +59,7 @@ docker run --rm -it \
 			--target-backend-type=gbm \
 			--target-compiler-triple=aarch64-linux-gnu \
 			--target-sysroot=/opt/target-sysroot \
-			--target-compiler-flags="--gcc-toolchain=/opt/cross-sysroot/usr -fuse-ld=lld -L/opt/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8 -L/opt/cross-sysroot/usr/lib/aarch64-linux-gnu -L/opt/target-sysroot/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument"
+			--target-compiler-flags="--gcc-toolchain=/opt/target-sysroot/usr -fuse-ld=lld -L/opt/target-sysroot/usr/lib/gcc/aarch64-linux-gnu/10 -L/opt/target-sysroot/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument"
 	'
 ```
 

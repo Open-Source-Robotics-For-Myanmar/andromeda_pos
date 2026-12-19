@@ -14,10 +14,10 @@ toolchain, target sysroot တွေကို အစအဆုံး setup လု�
 > - Bundled Flutter: `3.50.0` (revision `ab2912035e`)
 > - Dart: `3.14.0`
 > - eLinux engine revision: `371f77202a73e8dff57a8b3bff75bca55c090aee`
-> - Target: RK3568 / Debian 11 (Buster) / `aarch64` / GBM backend
+> - Target: RK3568 / Debian 11 (bullseye) / `aarch64` / GBM backend
 >
 > Device ကို deploy လုပ်တဲ့အပိုင်းကို သီးခြား
-> [`DEPLOY_ADB.md`](DEPLOY_ADB.md) မှာ ဖတ်ပါ။
+> [`02_DEPLOY_ADB.md`](../02_DEPLOY_ADB.md) မှာ ဖတ်ပါ။
 
 ---
 
@@ -54,10 +54,11 @@ Device runtime libraries                            DRM/KMS + GBM + EGL/GLES
    (သို့မဟုတ် manual clone လုပ်နိုင်တယ်)
 4. **eLinux engine artifacts** — GitHub release ကနေ auto download လုပ်တယ်
    (သို့မဟုတ် manual download/precache လုပ်နိုင်တယ်)
-5. **Target ARM64 sysroot** — device ရဲ့ root filesystem (`rootfs.img` သို့မဟုတ်
-   mounted rootfs)
-6. **Target C++ headers/libs** — Debian Buster အတွက် `libstdc++-8-dev`,
-   `libgcc-8-dev` ARM64 `.deb` များ
+5. **Target ARM64 sysroot** — `DMG10600C101-40WTCZOS-1.img` ထဲက
+   `rootfs.img` ကို `.sysroot/target` မှာ extract လုပ်ထားတဲ့ root filesystem
+6. **Target C++ headers/libs** — ဒီ DMG rootfs ထဲမှာ Debian 11 Bullseye ရဲ့
+   GCC 10 dev packages (`g++-10`, `libstdc++-10-dev`, `libgcc-10-dev`) တွေ
+   install ပြီးသားပါလို့ သီးခြား `cross-sysroot` မလိုပါဘူး
 7. **Project** — `flutter-elinux create --platforms=elinux .` နဲ့
    `elinux/` platform folder ဖန်တီးထားတဲ့ Flutter app
 
@@ -83,7 +84,8 @@ sudo apt-get install -y \
 - `cmake`, `ninja-build`, `pkg-config` — Flutter eLinux runner ကို build ဖို့
 - `libegl1-mesa-dev`, `libgles2-mesa-dev` — `flutter-elinux doctor` က
   host ပေါ်မှာ `egl`, `glesv2` ရှိမရှိ စစ်တာမို့ လိုပါတယ်
-- `fuse2fs`, `e2fsprogs` — target `rootfs.img` ကို read-only mount / inspect ဖို့
+- `e2fsprogs` (`debugfs`) — target `rootfs.img` ကို inspect/extract ဖို့
+  (`fuse2fs` က read-only mount လုပ်ချင်ရင် optional)
 
 စစ်ဆေးရန်:
 
@@ -104,16 +106,16 @@ pkg-config --exists glesv2 && echo "GLESv2 dev OK"
 
 ### 2.1 Clone လုပ်ခြင်း
 
-လက်ရှိ workspace မှာ `/tmp/opencode/flutter-elinux-src` ကို သုံးထားပါတယ်။
-`/tmp` က ပြန်ရှင်းခံရနိုင်တာမို့ ရေရှည်သုံးချင်ရင် `/opt/flutter-elinux`
-သို့မဟုတ် `$HOME/flutter-elinux` ကို သုံးနိုင်ပါတယ် (အောက်က command တွေမှာ
-path ကို ကိုယ့် path နဲ့ အစားထိုးပါ)။
+လက်ရှိ workspace မှာ `00_setup_dwin_lcd_device/prepare_sdks.sh` က
+`00_setup_dwin_lcd_device/.sdk/flutter-elinux` (နဲ့ `.sdk/flutter`) ကို
+ပြင်ဆင်ပေးထားပါတယ်။ `00_setup_dwin_lcd_device/.sdk/` က git ignore
+ထားတာမို့ အသစ် checkout လုပ်ရင် script ကို အရင် run ပါ။
 
 ```bash
-git clone https://github.com/flutter-elinux/flutter-elinux.git \
-  /tmp/opencode/flutter-elinux-src
+cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+./00_setup_dwin_lcd_device/prepare_sdks.sh
 
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
 flutter-elinux --version
 ```
 
@@ -153,14 +155,14 @@ flutter-elinux --version
 Engine artifacts ကို အရင်ဆွဲထားချင်ရင်:
 
 ```bash
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
 flutter-elinux precache --elinux -v
 ```
 
 စစ်ဆေးရန်:
 
 ```bash
-ls -la /tmp/opencode/flutter-elinux-src/flutter/bin/cache/artifacts/engine/
+ls -la 00_setup_dwin_lcd_device/.sdk/flutter/bin/cache/artifacts/engine/
 # ဥပမာ: elinux-common, elinux-arm64-debug, elinux-arm64-profile,
 #        elinux-arm64-release, elinux-x64-release, linux-x64 ...
 ```
@@ -183,7 +185,7 @@ ls -la /tmp/opencode/flutter-elinux-src/flutter/bin/cache/artifacts/engine/
 ### 2.3 `flutter-elinux doctor` စစ်ဆေးခြင်း
 
 ```bash
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
 flutter-elinux doctor -v
 ```
 
@@ -206,7 +208,7 @@ flutter-elinux doctor -v
 ### 2.4 Environment ကို အမြဲသုံးနိုင်အောင် သိမ်းခြင်း
 
 ```bash
-echo 'export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH' >> ~/.bashrc
+echo 'export PATH=/home/mr_robot/Desktop/Git2/embedded_devices/flutter_app/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH' >> ~/.bashrc
 source ~/.bashrc
 which flutter-elinux
 ```
@@ -327,105 +329,130 @@ flutter-elinux pub get
 ## 4. Target Sysroot ပြင်ဆင်ခြင်း (ARM64 Linux Rootfs)
 
 Cross-compile လုပ်ဖို့ target device ရဲ့ root filesystem ကို sysroot
-အနေနဲ့ ပေးရပါတယ်။ Device ပေါ်ကို တိုက်ရိုက် မဝင်ဘဲ firmware image ထဲက
-`rootfs.img` ကို host ပေါ်မှာ read-only mount လုပ်ပြီး သုံးနိုင်ပါတယ်။
+အနေနဲ့ ပေးရပါတယ်။ Device ပေါ်ကို တိုက်ရိုက် မဝင်ဘဲ
+`00_setup_dwin_lcd_device/DMG10600C101-40WTCZOS-1.img` ထဲက `rootfs.img` ကို
+host ပေါ်မှာ `debugfs` နဲ့ extract လုပ်ပြီး သုံးပါတယ်။
+
+အသေးစိတ်ကို
+[`../01_use_dockerimages_to_build_flutterapp/00_prepare_target_sysroot.md`](../01_use_dockerimages_to_build_flutterapp/00_prepare_target_sysroot.md)
+မှာ ကြည့်နိုင်ပါတယ်။
 
 ### 4.1 Rootfs Image ရယူခြင်း
 
-- Firmware `update.img` (RKFW/RKAF) ထဲက `rootfs.img` ကို unpack လုပ်ထားရပါမယ်။
-  လက်ရှိ workspace မှာ unpack လုပ်ထားပြီးသား:
-  ```text
-  /tmp/opencode/rootfs-work/rootfs.img
-  ```
-  (unpack လုပ်ထားတဲ့ copy မရှိရင် Rockchip `afptool`/vendor unpack tool နဲ့
-  firmware ထဲက `rootfs.img` ကို ထုတ်ပါ။)
-- Firmware image ကို ဒီ guide မှာ ပြင်တာ/repack လုပ်တာ မဟုတ်ပါဘူး။
-
-### 4.2 Rootfs ကို Read-only Mount လုပ်ခြင်း
+`DMG10600C101-40WTCZOS-1.img` က RK3568 အတွက် Rockchip `RKFW`/`RKAF`
+firmware ဖြစ်ပြီး Debian 11 (bullseye) `aarch64` rootfs ပါပါတယ်။
+Image ကို မပြင်ဘဲ `rootfs` partition ကို `/tmp/opencode/dmg-extract/rootfs.img`
+ဆီ ထုတ်ပါ:
 
 ```bash
-mkdir -p /tmp/opencode/rootfs-work/mnt
+cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+mkdir -p /tmp/opencode/dmg-extract
 
-fuse2fs -o ro,uid=1000,gid=1000 \
-  /tmp/opencode/rootfs-work/rootfs.img \
-  /tmp/opencode/rootfs-work/mnt
+python3 - <<'PY'
+import struct
+from pathlib import Path
+
+img = Path("00_setup_dwin_lcd_device/DMG10600C101-40WTCZOS-1.img")
+out = Path("/tmp/opencode/dmg-extract")
+out.mkdir(parents=True, exist_ok=True)
+
+with img.open("rb") as f:
+    rkfw = f.read(0x66)
+    assert rkfw[:4] == b"RKFW", "not an RKFW image"
+    image_off, image_len = struct.unpack_from("<II", rkfw, 0x21)
+    f.seek(image_off)
+    rkaf = f.read(0x800)
+    assert rkaf[:4] == b"RKAF", "RKAF header not found"
+    count = struct.unpack_from("<I", rkaf, 0x88)[0]
+    for i in range(count):
+        p = 0x8C + i * 0x70
+        name = rkaf[p:p+32].split(b"\0", 1)[0].decode()
+        filename = rkaf[p+32:p+92].split(b"\0", 1)[0].decode()
+        pos, nand_addr, padded_size, size = struct.unpack_from(
+            "<IIII", rkaf, p + 0x60
+        )
+        print(f"{name:12} {filename:20} offset={image_off + pos:#x} size={size}")
+        if name != "rootfs":
+            continue
+        f.seek(image_off + pos)
+        with (out / filename).open("wb") as dst:
+            remaining = size
+            while remaining:
+                chunk = f.read(min(8 << 20, remaining))
+                if not chunk:
+                    raise EOFError(filename)
+                dst.write(chunk)
+                remaining -= len(chunk)
+PY
+
+file /tmp/opencode/dmg-extract/rootfs.img
 ```
 
-- `/tmp/opencode/fuse2fs-root/usr/bin/fuse2fs` ကို သုံးထားရင်လည်း ရပါတယ်။
-- Mount မလုပ်နိုင်ရင် `debugfs` နဲ့ inspect/extract လုပ်နိုင်ပါတယ်:
-  ```bash
-  debugfs -R "ls -l /usr/lib/aarch64-linux-gnu" \
-    /tmp/opencode/rootfs-work/rootfs.img
-  ```
-- Mount ပြီးရင် target rootfs ကို `--target-sysroot=/tmp/opencode/rootfs-work/mnt`
-  အနေနဲ့ သုံးပါမယ်။
-- Build ပြီးလို့ rootfs image ထဲ write လုပ်ချင်ရင် mount ကို အရင် unmount
-  လုပ်ပါ: `fusermount -u /tmp/opencode/rootfs-work/mnt`။
+မျှော်မှန်းရလဒ်:
 
-စစ်ဆေးရန်:
+```text
+rootfs       rootfs.img           offset=0x52de226 size=3593469952
+/tmp/opencode/dmg-extract/rootfs.img: Linux rev 1.0 ext4 filesystem data, ...
+```
+
+### 4.2 Extract လုပ်ပြီး Target Sysroot ထားခြင်း
+
+`debugfs` ကို သုံးပြီး `rootfs.img` ကို mount မလုပ်ဘဲ files အားလုံးကို
+`00_setup_dwin_lcd_device/.sysroot/target/` ထဲ ထုတ်ပါ:
 
 ```bash
-ls -la /tmp/opencode/rootfs-work/mnt/usr/lib/aarch64-linux-gnu/libstdc++.so.6
-ls -la /tmp/opencode/rootfs-work/mnt/lib/aarch64-linux-gnu/libgcc_s.so.1
-ls -la /tmp/opencode/rootfs-work/mnt/usr/include
+SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot"
+rm -rf "$SYSROOT/target"
+mkdir -p "$SYSROOT/target"
+
+debugfs -R "rdump / $SYSROOT/target" \
+  /tmp/opencode/dmg-extract/rootfs.img \
+  > /tmp/opencode/dmg-extract/rdump.log 2>&1
+
+du -sh "$SYSROOT/target"
 ```
 
-### 4.3 ARM64 C++ Headers/Libs ထည့်ခြင်း (Debian Buster)
+- `debugfs` ကို non-root user အနေနဲ့ run ရင် log ထဲမှာ
+  `Operation not permitted while changing ownership` warning များ
+  ပါနိုင်ပါတယ်။ Files နဲ့ symlink များကို ဆက်ထုတ်ပေးတာမို့ build
+  အတွက် အဆင်ပြေပါတယ်။
+- `rootfs.img` ကို ဖျက်ပြီးရင် လိုအပ်တာက `.sysroot/target/` ထဲက
+  files များပဲ ဖြစ်ပါတယ်။
+- DMG rootfs ထဲမှာ Debian 11 Bullseye ရဲ့ `g++-10`, `libstdc++-10-dev`,
+  `libgcc-10-dev`, `libc6-dev`, `libdrm-dev`, `libegl1-mesa-dev`,
+  `libgles2-mesa-dev` တွေ install ပြီးသားပါလို့ သီးခြား `cross-sysroot`
+  သို့မဟုတ် `.deb` download မလိုပါဘူး။
 
-Debian Buster rootfs မှာ Flutter runner ကို cross-compile ဖို့ လိုအပ်တဲ့
-ARM64 C++ development headers (`bits/c++config.h` စသည်) နဲ့ crt/static libs
-တွေ မပါပါဘူး။ ဒါကြောင့် Debian snapshot ကနေ ARM64 `.deb` နှစ်ခု သွင်းပြီး
-သီးခြား `cross-sysroot` ထဲ ထုတ်ထားရပါတယ်။
+### 4.3 Check လုပ်ခြင်း
 
 ```bash
-mkdir -p /tmp/opencode/debs /tmp/opencode/cross-sysroot
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 
-wget -P /tmp/opencode/debs \
-  https://snapshot.debian.org/archive/debian/20230701T000000Z/pool/main/g/gcc-8/libstdc++-8-dev_8.3.0-6_arm64.deb
-
-wget -P /tmp/opencode/debs \
-  https://snapshot.debian.org/archive/debian/20230701T000000Z/pool/main/g/gcc-8/libgcc-8-dev_8.3.0-6_arm64.deb
-
-dpkg-deb -x /tmp/opencode/debs/libstdc++-8-dev_8.3.0-6_arm64.deb \
-  /tmp/opencode/cross-sysroot
-dpkg-deb -x /tmp/opencode/debs/libgcc-8-dev_8.3.0-6_arm64.deb \
-  /tmp/opencode/cross-sysroot
+grep PRETTY_NAME "$TARGET_SYSROOT/etc/os-release"
+test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libstdc++.so.6"
+test -f "$TARGET_SYSROOT/usr/include/c++/10/iostream"
+test -f "$TARGET_SYSROOT/usr/include/aarch64-linux-gnu/c++/10/bits/c++config.h"
+test -f "$TARGET_SYSROOT/usr/lib/gcc/aarch64-linux-gnu/10/crtbeginS.o"
+test -f "$TARGET_SYSROOT/usr/include/EGL/egl.h"
+test -f "$TARGET_SYSROOT/usr/include/GLES2/gl2.h"
+test -f "$TARGET_SYSROOT/usr/include/libdrm/drm.h"
+test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libEGL.so"
+test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libGLESv2.so"
+test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libgbm.so.1"
+test -f "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libdrm.so.2"
+echo "target sysroot OK"
 ```
 
-> Snapshot server မရရင် Debian Buster mirror (`archive.debian.org`) သို့မဟုတ်
-> ကိုယ့်ဒေသ mirror ကနေ အလားတူ filename ကို ရှာပြီး download လုပ်ပါ။
-> `.deb` file နှစ်ခုလုံး `arm64` architecture ဖြစ်ရပါမယ်။
+မျှော်မှန်းရလဒ်:
 
-### 4.4 Broken Symlinks ပြင်ခြင်း
-
-`.deb` ထဲက `libgcc_s.so`/`libstdc++.so` symlink တွေက host ပေါ်မှာ broken
-ဖြစ်နေနိုင်တာမို့ rootfs ထဲက runtime libraries တွေကို copy ကူးပြီး
-relative symlink ပြန်ချိတ်ပါ:
-
-```bash
-mkdir -p /tmp/opencode/cross-sysroot/usr/lib/aarch64-linux-gnu
-
-cp -L /tmp/opencode/rootfs-work/mnt/lib/aarch64-linux-gnu/libgcc_s.so.1 \
-  /tmp/opencode/cross-sysroot/usr/lib/aarch64-linux-gnu/
-
-cp -L /tmp/opencode/rootfs-work/mnt/usr/lib/aarch64-linux-gnu/libstdc++.so.6 \
-  /tmp/opencode/cross-sysroot/usr/lib/aarch64-linux-gnu/
-
-ln -sfn ../../../aarch64-linux-gnu/libgcc_s.so.1 \
-  /tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8/libgcc_s.so
+```text
+PRETTY_NAME="Debian GNU/Linux 11 (bullseye)"
+target sysroot OK
 ```
 
-စစ်ဆေးရန်:
-
-```bash
-ls -la /tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8/libgcc_s.so
-ls -la /tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8/libstdc++.so
-ls -la /tmp/opencode/cross-sysroot/usr/include/c++/8/bits/c++config.h
-```
-
-- `libgcc_s.so` → `../../../aarch64-linux-gnu/libgcc_s.so.1` ဖြစ်ရမယ်။
-- `libstdc++.so` → `../../../aarch64-linux-gnu/libstdc++.so.6` ဖြစ်ရမယ်။
-- `c++config.h` ရှိရမယ်။
+`00_setup_dwin_lcd_device/.sysroot/` က `flutter_app/.gitignore` ထဲမှာ ignore
+လုပ်ထားပြီး `.gitkeep` တစ်ခုတည်းကိုပဲ track လုပ်ပါတယ်။ Extract
+လုပ်ထားတဲ့ files တွေကို git commit မလုပ်ပါဘူး။
 
 ---
 
@@ -434,16 +461,17 @@ ls -la /tmp/opencode/cross-sysroot/usr/include/c++/8/bits/c++config.h
 ### 5.1 Build Command
 
 ```bash
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
 cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 
 flutter-elinux build elinux \
   --release \
   --target-arch=arm64 \
   --target-backend-type=gbm \
   --target-compiler-triple=aarch64-linux-gnu \
-  --target-sysroot=/tmp/opencode/rootfs-work/mnt \
-  --target-compiler-flags="--gcc-toolchain=/tmp/opencode/cross-sysroot/usr -fuse-ld=lld -L/tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8 -L/tmp/opencode/cross-sysroot/usr/lib/aarch64-linux-gnu -L/tmp/opencode/rootfs-work/mnt/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument" \
+  --target-sysroot="$TARGET_SYSROOT" \
+  --target-compiler-flags="--gcc-toolchain=$TARGET_SYSROOT/usr -fuse-ld=lld -L$TARGET_SYSROOT/usr/lib/gcc/aarch64-linux-gnu/10 -L$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument" \
   --dart-define=POS_DATA_DIR=/userdata/andromeda_pos
 ```
 
@@ -455,8 +483,8 @@ flutter-elinux build elinux \
 | `--target-arch=arm64` | Target device architecture = ARM64 (`aarch64`)။ |
 | `--target-backend-type=gbm` | DRM/KMS + GBM + EGL/GLES နဲ့ တိုက်ရိုက် render တယ်။ Wayland/X11/desktop environment မလိုဘူး။ |
 | `--target-compiler-triple=aarch64-linux-gnu` | Clang ကို `aarch64-linux-gnu` target triple နဲ့ cross-compile ခိုင်းတယ်။ |
-| `--target-sysroot=...` | Target device rootfs (read-only mount) ကို sysroot အဖြစ် သုံးတယ်။ |
-| `--target-compiler-flags="..."` | `--gcc-toolchain` နဲ့ ARM64 C++ headers/crt ရှိတဲ့ cross-sysroot ကို ညွှန်တယ်; `-fuse-ld=lld` နဲ့ link တယ်; `-L...` တွေက library search path ဖြည့်တယ်။ |
+| `--target-sysroot=...` | DMG rootfs ကနေ extract ထားတဲ့ `.sysroot/target` ကို sysroot အဖြစ် သုံးတယ်။ |
+| `--target-compiler-flags="..."` | `--gcc-toolchain` နဲ့ `.sysroot/target/usr` ထဲက ARM64 C++ headers/crt ကို ညွှန်တယ်; `-fuse-ld=lld` နဲ့ link တယ်; `-L...` တွေက GCC 10 နဲ့ ARM64 library search path ဖြည့်တယ်။ |
 | `--dart-define=POS_DATA_DIR=/userdata/andromeda_pos` | App code ထဲက `String.fromEnvironment('POS_DATA_DIR')` ကို compile-time value ပေးတယ်။ Data ကို `/userdata/andromeda_pos/` မှာ သိမ်းစေတယ်။ |
 
 > အခြား backend တွေ လိုချင်ရင် `--target-backend-type` ကို `wayland`,
@@ -525,19 +553,22 @@ grep -q NotoSansMyanmar \
 
 ## 6. Target Runtime အတွက် လိုအပ်ချက်များ
 
-### 6.1 Debian Buster ရဲ့ `GLIBCXX_3.4.26` ပြဿနာ
+### 6.1 Debian 11 Bullseye ရဲ့ `libstdc++`
 
-Debian Buster (Debian 10) ရဲ့ system `libstdc++` မှာ `GLIBCXX_3.4.26`
-မရှိပါဘူး။ Flutter engine embedder (`libflutter_elinux_gbm.so`) က
-`GLIBCXX_3.4.26` လိုအပ်တာမို့ device ပေါ်မှာ app run ရင် အောက်ပါ error
-မျိုး တက်နိုင်ပါတယ်:
+DMG10600C101-40WTCZOS-1.img ရဲ့ rootfs က Debian 11 Bullseye ဖြစ်ပြီး
+system `libstdc++.so.6` → `libstdc++.so.6.0.28` ပါလာတာမို့ Flutter engine
+လိုအပ်တဲ့ `GLIBCXX_3.4.26` အပါအဝင် version များ ရှိပါတယ်။ ဒါကြောင့်
+ဒီ image ပေါ်မှာ app run ဖို့ သီးခြား `libstdc++` bundle မလိုပါဘူး။
+
+အကယ်၍ အရင် Debian Buster (Debian 10) image လို `GLIBCXX_3.4.26`
+မရှိတဲ့ device ပေါ် deploy လုပ်ရင် အောက်ပါ error တက်နိုင်ပါတယ်:
 
 ```text
 libflutter_elinux_gbm.so: /usr/lib/aarch64-linux-gnu/libstdc++.so.6:
 version `GLIBCXX_3.4.26' not found
 ```
 
-ဖြေရှင်းနည်း (လက်ရှိ image/service မှာ လုပ်ထားပြီး):
+အဲဒီအခြေအနေအတွက် ဖြေရှင်းနည်း:
 
 1. Bundle ရဲ့ `/opt/andromeda_pos/lib/` ထဲကို ပိုသစ်တဲ့
    `libstdc++.so.6.0.28` နဲ့ symlink `libstdc++.so.6` ကို ထည့်ပါ
@@ -546,10 +577,8 @@ version `GLIBCXX_3.4.26' not found
 2. Service မှာ `LD_LIBRARY_PATH=/opt/andromeda_pos/lib` ပေးပါ။
 3. App ကို `--bundle=/opt/andromeda_pos` argument နဲ့ run ပါ။
 
-လက်ရှိ bundle မှာ `libstdc++.so.6.0.28` ကို rootfs/service packaging
-အဆင့်မှာ ထည့်ထားပါတယ်; build output ထဲမှာ သူ့ဘာသာ မပါဘူး။
 Target device ရဲ့ `strings /usr/lib/aarch64-linux-gnu/libstdc++.so.6 | grep GLIBCXX_3.4.26`
-ကို စစ်ပြီး မရှိရင် ဒီအဆင့်ကို လုပ်ပါ။
+ကို စစ်ပြီး မရှိမှသာ ဒီအဆင့်ကို လုပ်ပါ။
 
 ### 6.2 Device Runtime Libraries
 
@@ -596,7 +625,7 @@ adb shell 'set -e
   mkdir -p /opt/andromeda_pos.new
   tar -xf /tmp/andromeda_pos_bundle.tar -C /opt/andromeda_pos.new
 
-  # Debian Buster အတွက် bundled libstdc++ ကို ထိန်းထားရန်
+  # ရှိပြီးသား bundled libstdc++ နဲ့ licenses ရှိရင် ထိန်းထားရန်
   if [ -d /opt/andromeda_pos/lib ]; then
     cp -a /opt/andromeda_pos/lib/libstdc++* /opt/andromeda_pos.new/lib/ 2>/dev/null || true
   fi
@@ -648,7 +677,7 @@ adb shell 'cd /opt/andromeda_pos && \
 
 ### 7.4 Systemd Service နဲ့ Boot မှာ Auto-start လုပ်ခြင်း
 
-Service file က `build_debian_os/andromeda-pos.service` မှာ ရှိပါတယ်။
+Service file က `00_setup_dwin_lcd_device/andromeda-pos.service` မှာ ရှိပါတယ်။
 အဓိကအချက်များ:
 
 ```ini
@@ -672,9 +701,9 @@ WantedBy=multi-user.target
 
 Install/enable လုပ်ပြီး desktop environment ကို ပိတ်ကာ
 `multi-user.target` ကို default လုပ်ခြင်း အပြည့်အစုံကို
-[`DEPLOY_ADB.md`](DEPLOY_ADB.md) ရဲ့ Section 5–8 မှာ ကြည့်ပါ။
+[`02_DEPLOY_ADB.md`](../02_DEPLOY_ADB.md) ရဲ့ Section 5–8 မှာ ကြည့်ပါ။
 အခြား Linux devices (GNOME/KDE/XFCE, GDM/SDDM/LightDM, kernel+shell only)
-အတွက်လည်း [`DEPLOY_ADB.md`](DEPLOY_ADB.md) Section 11 မှာ ဖော်ပြထားပါတယ်။
+အတွက်လည်း [`02_DEPLOY_ADB.md`](../02_DEPLOY_ADB.md) Section 11 မှာ ဖော်ပြထားပါတယ်။
 
 ---
 
@@ -684,8 +713,8 @@ Device မလိုဘဲ host ပေါ်မှာ UI စမ်းချင်
 Wayland/X11 device နဲ့ run နိုင်ပါတယ်။
 
 ```bash
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
-cd flutter_app
+cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
 
 flutter-elinux devices
 # eLinux (desktop) • elinux-wayland
@@ -711,6 +740,8 @@ flutter-elinux run -d elinux-x11
 
 ```bash
 cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 
 # 1) Dart code/assets ပြင်ပြီး checks
 flutter-elinux pub get
@@ -723,8 +754,8 @@ flutter-elinux build elinux \
   --target-arch=arm64 \
   --target-backend-type=gbm \
   --target-compiler-triple=aarch64-linux-gnu \
-  --target-sysroot=/tmp/opencode/rootfs-work/mnt \
-  --target-compiler-flags="--gcc-toolchain=/tmp/opencode/cross-sysroot/usr -fuse-ld=lld -L/tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8 -L/tmp/opencode/cross-sysroot/usr/lib/aarch64-linux-gnu -L/tmp/opencode/rootfs-work/mnt/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument" \
+  --target-sysroot="$TARGET_SYSROOT" \
+  --target-compiler-flags="--gcc-toolchain=$TARGET_SYSROOT/usr -fuse-ld=lld -L$TARGET_SYSROOT/usr/lib/gcc/aarch64-linux-gnu/10 -L$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument" \
   --dart-define=POS_DATA_DIR=/userdata/andromeda_pos
 ```
 
@@ -736,24 +767,17 @@ flutter-elinux pub get
 # ပြီးရင် build ပြန် run ပါ
 ```
 
-> `--target-sysroot` နဲ့ `cross-sysroot` ကို `/tmp/opencode` အောက်မှာ ထားတဲ့အတွက်
-> reboot/`/tmp` cleanup ဖြစ်သွားရင် section 4 ကို ပြန် run ဖို့ လိုပါတယ်။
-> `/tmp/opencode` ကို မရှင်းဘဲ ထားနိုင်ရင် ဒီ build command ကို တိုက်ရိုက်
-> ပြန်သုံးနိုင်ပါတယ်။
+> Target sysroot က `00_setup_dwin_lcd_device/.sysroot/target` မှာ ရှိပြီး
+> `.sdk/flutter-elinux` နဲ့ အတူ `flutter_app/` အောက်မှာ သိမ်းထားတာမို့
+> `/tmp` cleanup ဖြစ်ရင်တောင် build command ကို တိုက်ရိုက် ပြန်သုံးနိုင်ပါတယ်။
+> `.sysroot/target` သို့မဟုတ် `.sdk` ပျက်သွားရင်တော့ section 2 နဲ့ 4 ကို
+> ပြန် run ပါ။
 
-SDK/Flutter version upgrade လုပ်ချင်ရင်:
-
-```bash
-cd /tmp/opencode/flutter-elinux-src
-git pull
-# wrapper က bin/internal/flutter.version နဲ့ engine version အသစ်ကို
-# auto clone/fetch/download လုပ်ပါလိမ့်မယ်
-./bin/flutter-elinux --version
-./bin/flutter-elinux precache --elinux -v
-```
-
-Version အသစ်မှာ Flutter/Dart SDK constraint ပြောင်းလဲနိုင်တာမို့
-`pubspec.yaml` ရဲ့ `environment.sdk` နဲ့ dependencies ကို စစ်ပါ။
+SDK/Flutter version upgrade လုပ်ချင်ရင် `.sdk` ထဲက checkout ကို
+update လုပ်ပြီး `prepare_sdks.sh` ရဲ့ pinned revision နဲ့ ကိုက်အောင်
+စစ်ပါ; revision ပြောင်းရင် script ထဲက revision/version ကိုလည်း
+update ရပါမယ်။ `pubspec.yaml` ရဲ့ `environment.sdk` နဲ့ dependencies ကို
+လည်း စစ်ပါ။
 
 ---
 
@@ -762,10 +786,13 @@ Version အသစ်မှာ Flutter/Dart SDK constraint ပြောင်း�
 ### `flutter-elinux: command not found`
 
 ```bash
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
+cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
 ```
 
 `~/.bashrc` ထဲ ထည့်ထားရင် terminal အသစ်ဖွင့်ပြီး စစ်ပါ။
+`.sdk/flutter-elinux` မရှိသေးရင် `./00_setup_dwin_lcd_device/prepare_sdks.sh`
+ကို အရင် run ပါ။
 
 ### `Failed to download ... elinux-arm64-release.zip`
 
@@ -780,28 +807,33 @@ flutter-elinux precache --elinux -v
 
 ### `fatal error: bits/c++config.h: No such file or directory`
 
-- Section 4.3 က `libstdc++-8-dev`/`libgcc-8-dev` `.deb` တွေကို
-  `/tmp/opencode/cross-sysroot` ထဲ ထုတ်ထားပါ။
-- Build command ရဲ့ `--target-compiler-flags` ထဲ
-  `--gcc-toolchain=/tmp/opencode/cross-sysroot/usr` ပါရမယ်။
-- `/tmp/opencode/cross-sysroot/usr/include/c++/8/bits/c++config.h`
+- `00_setup_dwin_lcd_device/.sysroot/target` ကို section 4 အတိုင်း DMG rootfs
+  ကနေ extract ထားပြီး `.sysroot/target/usr/include/c++/10` နဲ့
+  `.sysroot/target/usr/include/aarch64-linux-gnu/c++/10/bits/c++config.h`
   ရှိမရှိ စစ်ပါ။
+- Build command ရဲ့ `--target-sysroot` က `.sysroot/target` ဖြစ်ပြီး
+  `--target-compiler-flags` ထဲ `--gcc-toolchain=$TARGET_SYSROOT/usr` ပါရမယ်။
+- `-L$TARGET_SYSROOT/usr/lib/gcc/aarch64-linux-gnu/10` နဲ့
+  `-L$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu` လည်း ပါရမယ်။
 
 ### `cannot find -lstdc++` / `libgcc_s.so: file too short`
 
-Section 4.4 အတိုင်း runtime libraries copy ကူးပြီး relative symlink ပြန်ချိတ်ပါ။
-Broken symlink ဖြစ်နေရင်:
+`.sysroot/target` ကို ပြန် extract လုပ်ပြီး ဒီ files များ ရှိမရှိ စစ်ပါ:
 
 ```bash
-ls -la /tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8/libgcc_s.so
-ls -la /tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8/libstdc++.so
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
+ls -la "$TARGET_SYSROOT/usr/lib/gcc/aarch64-linux-gnu/10"
+ls -la "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libstdc++.so.6"
+ls -la "$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu/libgcc_s.so.1"
 ```
 
 ### `version 'GLIBCXX_3.4.26' not found` (device)
 
-Device system `libstdc++` က Flutter engine အတွက် အိုဟောင်းနေတာပါ။
-`/opt/andromeda_pos/lib/libstdc++.so.6.0.28` နဲ့ symlink ထည့်ပြီး
-`LD_LIBRARY_PATH=/opt/andromeda_pos/lib` ပေးပါ (section 6.1)။
+DMG Bullseye image ရဲ့ `libstdc++.so.6` (6.0.28) မှာ `GLIBCXX_3.4.26`
+ရှိပြီးသားဖြစ်လို့ ဒီ error မတက်သင့်ပါဘူး။ အဟောင်းဖြစ်တဲ့ device
+ပေါ်မှာ တက်ရင် `/opt/andromeda_pos/lib/libstdc++.so.6.0.28` နဲ့
+symlink ထည့်ပြီး `LD_LIBRARY_PATH=/opt/andromeda_pos/lib` ပေးပါ
+(section 6.1)။
 
 ### Screen မှာ kernel logo ပဲကျန် / app မပေါ်
 
@@ -858,15 +890,17 @@ App ကို run တဲ့အခါ `--bundle=/opt/andromeda_pos` ကို မ
 
 - [ ] Host packages (`git`, `clang`, `lld`, `cmake`, `ninja-build`, `pkg-config`,
       `libegl1-mesa-dev`, `libgles2-mesa-dev`) install ပြီး
-- [ ] `flutter-elinux` clone ပြီး `PATH` ထဲ ထည့်ပြီး
+- [ ] `./00_setup_dwin_lcd_device/prepare_sdks.sh` run ပြီး `.sdk/flutter-elinux`
+      ကို `PATH` ထဲ ထည့်ပြီး
 - [ ] `flutter-elinux --version` အောင်မြင် (Flutter framework + eLinux artifacts auto download)
 - [ ] `flutter-elinux doctor` မှာ eLinux toolchain ✓
 - [ ] Flutter project မှာ `flutter-elinux create --platforms=elinux .` run ပြီး
       `elinux/` ရှိ
 - [ ] `flutter-elinux pub get` / `analyze` / `test` အောင်မြင်
-- [ ] Target rootfs ကို `/tmp/opencode/rootfs-work/mnt` မှာ read-only mount ပြီး
-- [ ] `cross-sysroot` ထဲ ARM64 `libstdc++-8-dev`, `libgcc-8-dev` headers/libs
-      နဲ့ fixed symlink များ ရှိ
+- [ ] `DMG10600C101-40WTCZOS-1.img` ထဲက `rootfs.img` ကို
+      `00_setup_dwin_lcd_device/.sysroot/target` ထဲ extract ပြီး (section 4)
+- [ ] `.sysroot/target` ထဲ Debian 11 Bullseye၊ GCC 10 C++ headers
+      (`usr/include/c++/10`, `bits/c++config.h`) နဲ့ ARM64 libraries ရှိ
 - [ ] `flutter-elinux build elinux --release --target-arch=arm64 --target-backend-type=gbm ...` အောင်မြင်
 - [ ] Bundle ထဲ `andromeda_pos` (AArch64), `lib/libapp.so`,
       `lib/libflutter_elinux_gbm.so`, `lib/libflutter_engine.so`,

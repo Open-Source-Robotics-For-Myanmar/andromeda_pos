@@ -1,9 +1,0 @@
-# Use the project root as context. Both launchers need their SDK's .git.
-**
-!00_setup_DWIN_LCD/.sdk/platform-tools.zip
-!00_setup_DWIN_LCD/.sdk/flutter/**
-!00_setup_DWIN_LCD/.sdk/flutter-elinux/**
-!00_setup_DWIN_LCD/.sdk/pub-cache/hosted/pub.dev/**
-!00_setup_DWIN_LCD/.sdk/pub-cache/hosted-hashes/pub.dev/**
-**/.git/logs/
-**/.dart_tool/

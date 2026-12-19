@@ -1,6 +1,6 @@
 # Andromeda POS container development environment (x86_64)
 #
-# Run 00_setup_DWIN_LCD/prepare_sdks.sh on the host before building.
+# Run 00_setup_dwin_lcd_device/prepare_sdks.sh on the host before building.
 #   - Flutter SDK 3.50.0 / Dart 3.14.0 for web builds and the web server
 #   - flutter-elinux 3.50.0 for Embedded Linux (ARM64/GBM) builds
 #   - clang, lld, cmake, ninja, pkg-config and host packages needed by eLinux
@@ -72,7 +72,7 @@ RUN set -eux; \
     chmod 0440 /etc/sudoers.d/dev
 
 # 3. Android platform-tools (adb) for the later device deployment.
-RUN --network=none --mount=type=bind,source=00_setup_DWIN_LCD/.sdk/platform-tools.zip,target=/tmp/platform-tools.zip \
+RUN --network=none --mount=type=bind,source=00_setup_dwin_lcd_device/.sdk/platform-tools.zip,target=/tmp/platform-tools.zip \
     unzip -q /tmp/platform-tools.zip -d /opt/android-sdk \
  && chown -R dev:dev /opt/android-sdk \
  && adb version
@@ -80,8 +80,8 @@ RUN --network=none --mount=type=bind,source=00_setup_DWIN_LCD/.sdk/platform-tool
 USER dev
 
 # 4. Import the host-prepared SDKs and rebuild package paths inside the image.
-COPY --chown=dev:dev 00_setup_DWIN_LCD/.sdk/pub-cache/ /home/dev/.pub-cache/
-COPY --chown=dev:dev 00_setup_DWIN_LCD/.sdk/flutter/ /opt/flutter/
+COPY --chown=dev:dev 00_setup_dwin_lcd_device/.sdk/pub-cache/ /home/dev/.pub-cache/
+COPY --chown=dev:dev 00_setup_dwin_lcd_device/.sdk/flutter/ /opt/flutter/
 RUN --network=none set -eux; \
     test "$(git -C /opt/flutter rev-parse HEAD)" = "${FLUTTER_REVISION}"; \
     test "$(git -C /opt/flutter describe --tags --exact-match)" = "${FLUTTER_VERSION}"; \
@@ -95,7 +95,7 @@ RUN --network=none set -eux; \
 
 # 5. flutter-elinux (pinned) and its Embedded Linux engine artifacts.
 #    The relative symlink from prepare_sdks.sh reuses /opt/flutter.
-COPY --chown=dev:dev 00_setup_DWIN_LCD/.sdk/flutter-elinux/ /opt/flutter-elinux/
+COPY --chown=dev:dev 00_setup_dwin_lcd_device/.sdk/flutter-elinux/ /opt/flutter-elinux/
 RUN --network=none set -eux; \
     test "$(git -C /opt/flutter-elinux rev-parse HEAD)" = "${FLUTTER_ELINUX_REVISION}"; \
     test "$(git -C /opt/flutter-elinux describe --tags --exact-match)" = "${FLUTTER_ELINUX_VERSION}"; \

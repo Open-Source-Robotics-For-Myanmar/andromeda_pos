@@ -53,18 +53,21 @@ test -f build/elinux/arm64/release/bundle/data/flutter_assets/assets/fonts/NotoS
 
 Bundle မရှိသေးရင် `flutter_app/README.md` ရဲ့ **flutter-elinux setup** အပိုင်းကို
 လုပ်ပြီး အောက်က command နဲ့ ARM64 GBM release bundle build ပါ။
-(Cross-sysroot နဲ့ flutter-elinux SDK ကို အရင်ပြင်ထားဖို့ လိုပါတယ်။)
+(`00_setup_dwin_lcd_device/.sdk` နဲ့ `00_setup_dwin_lcd_device/.sysroot/target` ကို
+အရင်ပြင်ထားဖို့ လိုပါတယ်။)
 
 ```bash
-export PATH=/tmp/opencode/flutter-elinux-src/bin:$PATH
+cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
+TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 
 flutter-elinux build elinux \
   --release \
   --target-arch=arm64 \
   --target-backend-type=gbm \
   --target-compiler-triple=aarch64-linux-gnu \
-  --target-sysroot=/tmp/opencode/rootfs-work/mnt \
-  --target-compiler-flags="--gcc-toolchain=/tmp/opencode/cross-sysroot/usr -fuse-ld=lld -L/tmp/opencode/cross-sysroot/usr/lib/gcc/aarch64-linux-gnu/8 -L/tmp/opencode/cross-sysroot/usr/lib/aarch64-linux-gnu -L/tmp/opencode/rootfs-work/mnt/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument" \
+  --target-sysroot="$TARGET_SYSROOT" \
+  --target-compiler-flags="--gcc-toolchain=$TARGET_SYSROOT/usr -fuse-ld=lld -L$TARGET_SYSROOT/usr/lib/gcc/aarch64-linux-gnu/10 -L$TARGET_SYSROOT/usr/lib/aarch64-linux-gnu -Wno-unused-command-line-argument" \
   --dart-define=POS_DATA_DIR=/userdata/andromeda_pos
 ```
 
@@ -118,8 +121,8 @@ adb push /tmp/andromeda_pos_bundle.tar /tmp/andromeda_pos_bundle.tar
 ## 3. `/opt/andromeda_pos` ထဲကို app files အစားထိုးခြင်း
 
 App ကို ရပ်ထားပြီး staging directory တစ်ခုထဲ extract လုပ်ကာ swap လုပ်ပါတယ်။
-Debian 10 image ရဲ့ bundled `libstdc++` နဲ့ license ရှိရင် staging ထဲကို
-ပြန်ကူးထားတာမို့ အရင် data/files မပျက်ပါဘူး။
+ရှိပြီးသား `/opt/andromeda_pos` ထဲက bundled `libstdc++` နဲ့ license ရှိရင်
+staging ထဲကို ပြန်ကူးထားတာမို့ အရင် data/files မပျက်ပါဘူး။
 
 ```bash
 adb shell 'systemctl stop andromeda-pos.service 2>/dev/null || true'
@@ -196,8 +199,7 @@ adb shell 'rm -f /tmp/andromeda_pos_backup.tar'
 
 ## 5. systemd service install လုပ်ခြင်း
 
-Service file က repo ထဲမှာ ရှိပြီးသား
-`../build_debian_os/andromeda-pos.service` ကို သုံးနိုင်ပါတယ်။
+Service file က `00_setup_dwin_lcd_device/andromeda-pos.service` ကို သုံးနိုင်ပါတယ်။
 ဒါမှမဟုတ် အောက်က content အတိုင်း `/tmp/andromeda-pos.service` ကို
 ဖန်တီးပါ။
 
@@ -243,7 +245,7 @@ WantedBy=multi-user.target
 Service file ကို push ပြီး install/enable လုပ်ပါ:
 
 ```bash
-adb push ../build_debian_os/andromeda-pos.service /tmp/andromeda-pos.service
+adb push 00_setup_dwin_lcd_device/andromeda-pos.service /tmp/andromeda-pos.service
 ```
 
 ```bash
@@ -523,9 +525,11 @@ adb shell 'strings /usr/lib/aarch64-linux-gnu/libstdc++.so.6 2>/dev/null | grep 
   ဒီ bundle ကို တိုက်ရိုက် run လို့မရပါ။ အဲဒီ architecture အတွက်
   flutter-elinux နဲ့ cross toolchain/sysroot ပြန်ပြီး rebuild ရပါမယ်။
 - glibc `>= 2.18` လိုပါတယ်။
-- `GLIBCXX_3.4.26` မရှိရင် (ဥပမာ Debian 10/Buster) bundled
-  `libstdc++.so.6.0.28` ကို `/opt/andromeda_pos/lib/` ထဲ ထည့်ပြီး
+- `GLIBCXX_3.4.26` မရှိရင် (ဥပမာ Debian 10/Buster လို အဟောင်း image)
+  bundled `libstdc++.so.6.0.28` ကို `/opt/andromeda_pos/lib/` ထဲ ထည့်ပြီး
   service မှာ `LD_LIBRARY_PATH=/opt/andromeda_pos/lib` ပေးပါ။
+  DMG10600C101-40WTCZOS-1.img (Debian 11 Bullseye) မှာတော့
+  `GLIBCXX_3.4.26` ပါပြီးသားဖြစ်ပါတယ်။
 - glibc version နိမ့်လွန်းရင် သို့မဟုတ် musl-based minimal system ဖြစ်ရင်
   ဒီ glibc bundle မကိုက်ပါဘူး။ Target device ရဲ့ glibc/toolchain/sysroot
   နဲ့ ပြန် build ရပါမယ်။
@@ -792,9 +796,13 @@ LD_LIBRARY_PATH=/opt/andromeda_pos/lib \
 - **Data မသိမ်းနိုင်ဘူး / permission denied**
   - `adb shell 'chown -R linaro:linaro /userdata/andromeda_pos'`
   - Service မှာ `User=linaro` ဖြစ်မဖြစ် စစ်ပါ။
-- **`GLIBCXX_3.4.26 not found` (Debian 10 Buster image)**
-  - Debian 10 က system `libstdc++` နဲ့ Flutter engine မကိုက်လို့
-    `/opt/andromeda_pos/lib/libstdc++.so.6.0.28` လိုအပ်ပါတယ်။
+- **`GLIBCXX_3.4.26 not found` (Debian 10 Buster စတဲ့ အဟောင်း image)**
+  - DMG10600C101-40WTCZOS-1.img (Debian 11 Bullseye) ရဲ့ system
+    `libstdc++.so.6` မှာ `GLIBCXX_3.4.26` ရှိပြီးသားဖြစ်လို့ ဒီ error
+    မတက်သင့်ပါဘူး။
+  - Debian 10 လို အဟောင်း image ဆိုရင် system `libstdc++` နဲ့ Flutter
+    engine မကိုက်လို့ `/opt/andromeda_pos/lib/libstdc++.so.6.0.28`
+    လိုအပ်ပါတယ်။
   - Existing `/opt/andromeda_pos/lib/libstdc++*` ကို staging script က
     ပြန်ကူးထားပါတယ်။ မရှိရင် image ထဲက bundled `libstdc++` ကို
     ပြန်ထည့်ပါ။

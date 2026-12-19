@@ -12,7 +12,8 @@ linux/flutter/ephemeral/
 linux/flutter/generated_plugin_registrant.dart
 
 
-00_setup_DWIN_LCD/DMG10600C101-40WTCZOS-1.img
-00_setup_DWIN_LCD/.sdk/
-00_setup_DWIN_LCD/.sysroot/*
-!00_setup_DWIN_LCD/.sysroot/.gitkeep
+00_setup_dwin_lcd_device/DMG10600C101-40WTCZOS-1.img
+00_setup_dwin_lcd_device/.sdk/*
+00_setup_dwin_lcd_device/.sysroot/*
+!00_setup_dwin_lcd_device/.sysroot/.gitkeep
+!00_setup_dwin_lcd_device/.sdk/.gitkeep

@@ -1,6 +1,6 @@
 # Container Development Environment — Build လုပ်ခြင်း
 
-`00_setup_DWIN_LCD/Dockerfile` က Andromeda POS အတွက် x86_64 Linux container
+`00_setup_dwin_lcd_device/Dockerfile` က Andromeda POS အတွက် x86_64 Linux container
 image တစ်ခုကို တည်ဆောက်ပါတယ်။ Flutter နဲ့ flutter-elinux ကို host မှာ
 clone လုပ်ပြီး Dart SDK၊ tool dependencies နဲ့ engine artifacts တွေကိုပါ
 ကြိုတင် download လုပ်ထားပါတယ်။ Flutter web server ကို container ထဲမှာ
@@ -18,9 +18,9 @@ run ပြီး host OS ရဲ့ Chrome ကနေ ဖွင့်သုံး�
 
 > Project source ကို image ထဲ copy မလုပ်ပါဘူး။ နောက်ပိုင်း container run
 > လုပ်တဲ့အခါ `flutter_app` ကို volume အဖြစ် mount လုပ်ပြီး အသုံးပြုပါမယ်။
-> ARM64 build အတွက် target rootfs နှင့် C++ cross-sysroot ကို host ပေါ်တွင်
-> သီးခြားပြင်ဆင်ပြီး Docker container ထဲသို့ mount လုပ်ရပါမယ်။ ဒီ image ထဲမှာ
-> ARM64 toolchain သို့မဟုတ် sysroot မပါဝင်ပါ။
+> ARM64 build အတွက် DMG firmware ထဲက target rootfs ကို host ပေါ်တွင်
+> `.sysroot/target` အဖြစ် ပြင်ဆင်ပြီး Docker container ထဲသို့ mount လုပ်ရပါမယ်။
+> ဒီ image ထဲမှာ ARM64 toolchain သို့မဟုတ် sysroot မပါဝင်ပါ။
 
 ## လိုအပ်ချက်များ
 
@@ -36,15 +36,16 @@ run ပြီး host OS ရဲ့ Chrome ကနေ ဖွင့်သုံး�
 
 ```bash
 cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
-./00_setup_DWIN_LCD/prepare_sdks.sh
+./00_setup_dwin_lcd_device/prepare_sdks.sh
 ```
 
 Script က Android platform-tools, Flutter SDK, flutter-elinux နဲ့ Pub cache
-တွေကို Git ကနေ ချန်ထားတဲ့ `00_setup_DWIN_LCD/.sdk/` မှာ ပြင်ဆင်ပေးပါတယ်။
+တွေကို Git ကနေ ချန်ထားတဲ့ `00_setup_dwin_lcd_device/.sdk/` မှာ ပြင်ဆင်ပေးပါတယ်။
 SDK checkout ရှိပြီးသားဖြစ်ပါက revision ကို စစ်ပြီး ပြန်သုံးပါတယ်။ ARM64 build
-အတွက် target rootfs နှင့် C++ cross-sysroot ကို host ပေါ်တွင် သီးခြားပြင်ဆင်ပါ။
-ပြင်ဆင်နည်းကို `03_setup_dev_environment.md` ရှိ **Target Sysroot** အပိုင်းတွင်
-ကြည့်ပါ။ `.sdk/` ကို ဖယ်ထားရင် image build မလုပ်ခင် script ကို ပြန် run ပါ။
+အတွက် target rootfs ကို `00_setup_dwin_lcd_device/DMG10600C101-40WTCZOS-1.img` ထဲကနေ
+`.sysroot/target` မှာ ပြင်ဆင်ပါ။ ပြင်ဆင်နည်းကို
+[`../01_use_dockerimages_to_build_flutterapp/00_prepare_target_sysroot.md`](../01_use_dockerimages_to_build_flutterapp/00_prepare_target_sysroot.md)
+တွင် ကြည့်ပါ။ `.sdk/` ကို ဖယ်ထားရင် image build မလုပ်ခင် script ကို ပြန် run ပါ။
 
 ## Docker Build Command
 
@@ -56,14 +57,14 @@ cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
 docker build \
   --build-arg UID="$(id -u)" \
   --build-arg GID="$(id -g)" \
-  -f 00_setup_DWIN_LCD/Dockerfile \
+  -f 00_setup_dwin_lcd_device/Dockerfile \
   -t romrobotics/flutter_app_builder:arm64 .
 ```
 
 - `UID`/`GID` ကို ချန်ထားခဲ့ရင် default `1000:1000` ဖြစ်ပါတယ်။
   Host user ရဲ့ UID/GID နဲ့ တူအောင် `$(id -u)`/`$(id -g)` ပေးတာ အကောင်းဆုံးပါ။
 - Build context ကို project root (`.`) ထားပါ။
-  `00_setup_DWIN_LCD/Dockerfile.dockerignore` က SDK တွေနဲ့ လိုအပ်တဲ့
+  `00_setup_dwin_lcd_device/Dockerfile.dockerignore` က SDK တွေနဲ့ လိုအပ်တဲ့
   Pub packages တွေကိုပဲ ထည့်ပြီး 3.7 GB Debian image နဲ့ app source ကို ချန်ထားပါတယ်။
 
 ## ပြီးကြောင်း စစ်ဆေးခြင်း
