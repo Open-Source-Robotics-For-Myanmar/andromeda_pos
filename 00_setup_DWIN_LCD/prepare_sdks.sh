@@ -8,6 +8,13 @@ cd .sdk
 export FLUTTER_SUPPRESS_ANALYTICS=true
 export PUB_CACHE="$PWD/pub-cache"
 
+if [[ ! -f platform-tools.zip ]]; then
+    curl -fsSL --retry 3 https://dl.google.com/android/repository/platform-tools-latest-linux.zip \
+        -o platform-tools.zip.part
+    unzip -tq platform-tools.zip.part
+    mv platform-tools.zip.part platform-tools.zip
+fi
+
 prepare_checkout() {
     local name=$1 url=$2 revision=$3
     if [[ ! -e "$name" ]]; then

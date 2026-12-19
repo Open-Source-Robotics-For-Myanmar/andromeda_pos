@@ -3,16 +3,14 @@
 `00_setup_DWIN_LCD/Dockerfile` က Andromeda POS အတွက် x86_64 Linux container
 image တစ်ခုကို တည်ဆောက်ပါတယ်။ Flutter နဲ့ flutter-elinux ကို host မှာ
 clone လုပ်ပြီး Dart SDK၊ tool dependencies နဲ့ engine artifacts တွေကိုပါ
-ကြိုတင် download လုပ်ထားပါတယ်။ Docker က အဲဒီဖိုင်တွေကို ကူးယူပြီး
-Flutter နဲ့ flutter-elinux အဆင့်တွေကို network ပိတ်ထားပြီး စစ်ပါတယ်။
+ကြိုတင် download လုပ်ထားပါတယ်။ Flutter web server ကို container ထဲမှာ
+run ပြီး host OS ရဲ့ Chrome ကနေ ဖွင့်သုံးပါတယ်။
 
 ## Image ထဲမှာ ပါဝင်တာများ
 
-- **Flutter SDK 3.50.0** (Dart 3.14.0) — web build နဲ့ Chrome debug အတွက်
+- **Flutter SDK 3.50.0** (Dart 3.14.0) — web build နဲ့ web server အတွက်
 - **flutter-elinux 3.50.0** — Embedded Linux ARM64/GBM build အတွက်
   (သက်ဆိုင်ရာ Flutter framework နဲ့ eLinux engine artifacts ပါ precache လုပ်ထားသည်)
-- **Google Chrome stable** — `CHROME_EXECUTABLE=/usr/local/bin/google-chrome`
-  (container အတွင်း run နိုင်ရန် `--no-sandbox --disable-dev-shm-usage` wrapper ပါသည်)
 - **eLinux host toolchain** — `clang`, `lld`, `cmake`, `ninja-build`,
   `pkg-config`, `libegl1-mesa-dev`, `libgles2-mesa-dev`, `build-essential`
 - **Android platform-tools (`adb`)** — နောက်ပိုင်း device ဆီ deploy လုပ်ဖို့
@@ -20,17 +18,17 @@ Flutter နဲ့ flutter-elinux အဆင့်တွေကို network ပ�
 
 > Project source ကို image ထဲ copy မလုပ်ပါဘူး။ နောက်ပိုင်း container run
 > လုပ်တဲ့အခါ `flutter_app` ကို volume အဖြစ် mount လုပ်ပြီး အသုံးပြုပါမယ်။
-> eLinux ARM64 build အတွက် target device ရဲ့ rootfs မှာ လာတဲ့ target
-> sysroot ကို သီးခြား mount လုပ်ဖို့ လိုပါမယ် (Chrome web debug အတွက် မလိုပါ)။
+> ARM64 build အတွက် target rootfs နှင့် C++ cross-sysroot ကို host ပေါ်တွင်
+> သီးခြားပြင်ဆင်ပြီး Docker container ထဲသို့ mount လုပ်ရပါမယ်။ ဒီ image ထဲမှာ
+> ARM64 toolchain သို့မဟုတ် sysroot မပါဝင်ပါ။
 
 ## လိုအပ်ချက်များ
 
 - Docker Engine (BuildKit အသုံးပြုနိုင်တဲ့ version)
-- Host မှာ Bash, Git, curl, unzip, xz-utils နဲ့ internet ချိတ်ဆက်မှု လိုပါတယ်။
-- Docker cache မရှိရင် Ubuntu base image၊ Ubuntu packages၊ Chrome နဲ့
-  Android platform-tools အတွက် Docker ထဲမှာလည်း internet လိုပါတယ်။
+- Host မှာ Bash, Git, curl, tar, unzip, xz-utils နဲ့ internet ချိတ်ဆက်မှု လိုပါတယ်။
+- Web app ကို စမ်းဖို့ host OS မှာ Chrome လိုပါတယ်။
 - Disk space အနည်းဆုံး **10 GB ခန့်** (build cache အပါအဝင်)
-- x86_64 host (Chrome နဲ့ prebuilt Flutter binaries များအတွက်)
+- Linux x86_64 host
 
 ## Host မှာ SDK ပြင်ဆင်ခြင်း
 
@@ -41,10 +39,12 @@ cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
 ./00_setup_DWIN_LCD/prepare_sdks.sh
 ```
 
-SDK တွေနဲ့ သီးသန့် Pub cache ကို Git ကနေ ချန်ထားတဲ့
-`00_setup_DWIN_LCD/.sdk/` မှာ သိမ်းပါတယ်။ ရှိပြီးသား checkout တွေရဲ့
-revision ကို စစ်ပြီး ပြန်သုံးပါတယ်။ `.sdk/` ကို ဖယ်ထားရင် နောက်တစ်ကြိမ်
-build မလုပ်ခင် script ကို ပြန် run ပါ။
+Script က Android platform-tools, Flutter SDK, flutter-elinux နဲ့ Pub cache
+တွေကို Git ကနေ ချန်ထားတဲ့ `00_setup_DWIN_LCD/.sdk/` မှာ ပြင်ဆင်ပေးပါတယ်။
+SDK checkout ရှိပြီးသားဖြစ်ပါက revision ကို စစ်ပြီး ပြန်သုံးပါတယ်။ ARM64 build
+အတွက် target rootfs နှင့် C++ cross-sysroot ကို host ပေါ်တွင် သီးခြားပြင်ဆင်ပါ။
+ပြင်ဆင်နည်းကို `03_setup_dev_environment.md` ရှိ **Target Sysroot** အပိုင်းတွင်
+ကြည့်ပါ။ `.sdk/` ကို ဖယ်ထားရင် image build မလုပ်ခင် script ကို ပြန် run ပါ။
 
 ## Docker Build Command
 
@@ -57,7 +57,7 @@ docker build \
   --build-arg UID="$(id -u)" \
   --build-arg GID="$(id -g)" \
   -f 00_setup_DWIN_LCD/Dockerfile \
-  -t andromeda-pos-dev:3.50.0 .
+  -t romrobotics/flutter_app_builder:arm64 .
 ```
 
 - `UID`/`GID` ကို ချန်ထားခဲ့ရင် default `1000:1000` ဖြစ်ပါတယ်။
@@ -71,24 +71,40 @@ docker build \
 Build အောင်မြင်သွားရင်:
 
 ```bash
-docker image inspect andromeda-pos-dev:3.50.0 \
+docker image inspect romrobotics/flutter_app_builder:arm64 \
   --format '{{.Id}} {{.Size}} bytes'
 ```
 
 Image ထဲက tool versions စစ်ရန် (build ပြီးနောက်):
 
 ```bash
-docker run --rm --network none andromeda-pos-dev:3.50.0 bash -ec '
+docker run --rm --network none romrobotics/flutter_app_builder:arm64 bash -ec '
   flutter --version
   flutter-elinux --version
-  google-chrome --version
   adb version
 '
 ```
 
+## Host Chrome မှာ web app ဖွင့်ခြင်း
+
+Linux host ရဲ့ project root မှာ အောက်ပါ command ကို run ပါ။
+Container က host network ကို သုံးပြီး web server ကို ဒီစက်ကပဲ
+ဝင်ကြည့်နိုင်တဲ့ `127.0.0.1` မှာ ဖွင့်ပါတယ်။
+
+```bash
+docker run --rm -it --network host \
+  -v "$PWD:/workspace" \
+  romrobotics/flutter_app_builder:arm64 \
+  flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
+```
+
+Server အဆင်သင့်ဖြစ်ရင် host Chrome မှာ [http://127.0.0.1:8080](http://127.0.0.1:8080)
+ကို ဖွင့်ပါ။ App ရဲ့ Pub packages တွေကို ပထမဆုံးယူချိန် internet လိုပါတယ်။
+Server ကို ရပ်ဖို့ terminal မှာ `q` နှိပ်ပါ။
+
 ## Build ရလဒ်
 
-- Image name: `andromeda-pos-dev:3.50.0`
+- Image name: `romrobotics/flutter_app_builder:arm64`
 - Flutter SDK: `/opt/flutter`
 - flutter-elinux: `/opt/flutter-elinux`
 - adb: `/opt/android-sdk/platform-tools/adb`
