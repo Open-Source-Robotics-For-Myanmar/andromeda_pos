@@ -9,7 +9,7 @@
 #
 # The project itself is not copied into the image. Mount flutter_app at runtime.
 
-FROM --platform=linux/amd64 ubuntu:22.04
+FROM ubuntu:22.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG UID=1000
