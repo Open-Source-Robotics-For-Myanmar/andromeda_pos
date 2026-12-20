@@ -7,7 +7,7 @@ Container က host network ကို သုံးပြီး web server ကိ�
 ```bash
 docker run --rm -it --network host \
   -v "$PWD:/workspace" \
-  romrobotics/flutter_app_builder:arm64 \
+  romrobotics/flutter_elinux_builder:ubuntu22 \
   flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
 ```
 
@@ -27,7 +27,7 @@ docker run --rm -it \
 	-v "$PWD:/workspace" \
 	-v "$TARGET_SYSROOT:/opt/target-sysroot:ro" \
 	-w /workspace \
-	romrobotics/flutter_app_builder:arm64 \
+	romrobotics/flutter_elinux_builder:ubuntu22 \
 	bash -ec '
 		flutter-elinux pub get
 		flutter-elinux build elinux \

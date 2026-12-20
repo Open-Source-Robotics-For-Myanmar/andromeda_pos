@@ -60,7 +60,7 @@ docker build \
   --build-arg UID="$(id -u)" \
   --build-arg GID="$(id -g)" \
   -f 00_setup_dwin_lcd_device/Dockerfile \
-  -t romrobotics/flutter_app_builder:arm64 .
+  -t romrobotics/flutter_elinux_builder:ubuntu22 .
 ```
 
 - `UID`/`GID` ကို ချန်ထားခဲ့ရင် default `1000:1000` ဖြစ်ပါတယ်။
@@ -74,14 +74,14 @@ docker build \
 Build အောင်မြင်သွားရင်:
 
 ```bash
-docker image inspect romrobotics/flutter_app_builder:arm64 \
+docker image inspect romrobotics/flutter_elinux_builder:ubuntu22 \
   --format '{{.Id}} {{.Size}} bytes'
 ```
 
 Image ထဲက tool versions စစ်ရန် (build ပြီးနောက်):
 
 ```bash
-docker run --rm --network none romrobotics/flutter_app_builder:arm64 bash -ec '
+docker run --rm --network none romrobotics/flutter_elinux_builder:ubuntu22 bash -ec '
   flutter --version
   flutter-elinux --version
   adb version
@@ -97,7 +97,7 @@ Container က host network ကို သုံးပြီး web server ကိ�
 ```bash
 docker run --rm -it --network host \
   -v "$PWD:/workspace" \
-  romrobotics/flutter_app_builder:arm64 \
+  romrobotics/flutter_elinux_builder:ubuntu22 \
   flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
 ```
 
@@ -107,7 +107,7 @@ Server ကို ရပ်ဖို့ terminal မှာ `q` နှိပ်ပ
 
 ## Build ရလဒ်
 
-- Image name: `romrobotics/flutter_app_builder:arm64`
+- Image name: `romrobotics/flutter_elinux_builder:ubuntu22`
 - Flutter SDK: `/opt/flutter`
 - flutter-elinux: `/opt/flutter-elinux`
 - adb: `/opt/android-sdk/platform-tools/adb`

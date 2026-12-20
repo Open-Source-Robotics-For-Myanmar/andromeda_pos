@@ -1,7 +1,7 @@
 # ရှိပြီးသား Flutter Project ကို Docker ဖြင့် ARM64 Build လုပ်ခြင်း
 
 အောက်ပါ command များကို `pubspec.yaml` ရှိတဲ့ Flutter project ရဲ့ root
-directory မှ run ပါ။ `romrobotics/flutter_app_builder:arm64` image ကို
+directory မှ run ပါ။ `romrobotics/flutter_elinux_builder:ubuntu22` image ကို
 အရင် build လုပ်ထားဖို့ လိုပါတယ်။
 
 ## eLinux Platform ပြင်ဆင်ခြင်း
@@ -13,7 +13,7 @@ source ဖိုင်တွေကို မဖျက်ဘဲ eLinux platform �
 docker run --rm -it \
 	-v "$PWD:/workspace" \
 	-w /workspace \
-	romrobotics/flutter_app_builder:arm64 \
+	romrobotics/flutter_elinux_builder:ubuntu22 \
 	flutter-elinux create --platforms=elinux .
 ```
 
@@ -50,7 +50,7 @@ docker run --rm -it \
 	-v "$PWD:/workspace" \
 	-v "$TARGET_SYSROOT:/opt/target-sysroot:ro" \
 	-w /workspace \
-	romrobotics/flutter_app_builder:arm64 \
+	romrobotics/flutter_elinux_builder:ubuntu22 \
 	bash -ec '
 		flutter-elinux pub get
 		flutter-elinux build elinux \

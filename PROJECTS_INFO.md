@@ -243,7 +243,7 @@ DRM/GBM rendering, no desktop environment, Wayland, or X11).
    The DMG rootfs is Debian 11 Bullseye and already contains the GCC 10 C++
    headers, crt objects, and libraries (`g++-10`, `libstdc++-10-dev`,
    `libgcc-10-dev`), so no separate `cross-sysroot` is required. The same
-   command can be run inside `romrobotics/flutter_app_builder:arm64` with
+   command can be run inside `romrobotics/flutter_elinux_builder:ubuntu22` with
    `.sysroot/target` mounted at `/opt/target-sysroot:ro` (see the
    [Docker build guide](01_use_dockerimages_to_build_flutterapp/02_build_flutter_arm64_project_using_dockerimage.md)).
 
