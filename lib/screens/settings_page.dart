@@ -33,7 +33,6 @@ class _SettingsPageState extends State<SettingsPage> {
   final _settingsFormKey = GlobalKey<FormState>();
   final _passwordFormKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _logoController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
   final _marqueeController = TextEditingController();
@@ -49,13 +48,16 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.currentUser.isAdmin) {
+      _load();
+    } else {
+      _loading = false;
+    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _logoController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
     _marqueeController.dispose();
@@ -70,7 +72,6 @@ class _SettingsPageState extends State<SettingsPage> {
       final setting = await widget.service.setting();
       if (!mounted) return;
       _nameController.text = setting.name;
-      _logoController.text = setting.logo;
       _phoneController.text = setting.phone;
       _addressController.text = setting.address;
       _marqueeController.text = setting.marquee;
@@ -85,6 +86,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _saveSettings() async {
+    if (!widget.currentUser.isAdmin) return;
     if (!_settingsFormKey.currentState!.validate()) return;
     setState(() {
       _savingSettings = true;
@@ -93,7 +95,6 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       await widget.service.saveSetting(
         name: _nameController.text,
-        logo: _logoController.text,
         phone: _phoneController.text,
         address: _addressController.text,
         marquee: _marqueeController.text,
@@ -131,7 +132,7 @@ class _SettingsPageState extends State<SettingsPage> {
     } on LocalAuthException catch (error) {
       if (mounted) {
         setState(() {
-          _passwordError = error.message == 'Invalid email or password.'
+          _passwordError = error.message == LocalAuthService.invalidCredentials
               ? 'Current password is incorrect.'
               : error.message;
         });
@@ -184,10 +185,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 14),
                   ],
                   if (backups != null) ...[
-                    BackupCard(service: backups, onRestored: widget.onRestored),
+                    BackupCard(
+                      service: backups,
+                      onRestored: widget.currentUser.isAdmin
+                          ? widget.onRestored
+                          : null,
+                    ),
                     const SizedBox(height: 14),
                   ],
-                  if (wide)
+                  if (!widget.currentUser.isAdmin)
+                    _buildPasswordCard(context)
+                  else if (wide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -257,16 +265,11 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                key: const Key('setting-marquee'),
                 controller: _marqueeController,
                 decoration: const InputDecoration(
-                  labelText: 'Cashier marquee message',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _logoController,
-                decoration: const InputDecoration(
-                  labelText: 'Logo URL or path',
+                  labelText: 'Header scrolling message',
+                  helperText: 'Leave blank to turn off the message.',
                 ),
               ),
               const SizedBox(height: 18),
@@ -364,8 +367,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Data is stored in pos_data.json on this device. '
-                'The document schema is ready for a future MongoDB backend.',
+                'Data is stored locally on this device. '
+                'Back up regularly to protect your records.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

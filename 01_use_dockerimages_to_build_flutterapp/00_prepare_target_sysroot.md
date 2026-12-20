@@ -8,7 +8,7 @@ rootfs ကို ထုတ်ပြီး ARM64 Flutter eLinux build အတွ�
 အောက်က command များကို `flutter_app/` directory မှာ run ပါ။
 
 ```bash
-cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+cd /home/mr_robot/Desktop/Git2/andromeda_pos
 ```
 
 ## 1. Firmware Image အကြောင်း

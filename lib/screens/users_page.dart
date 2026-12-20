@@ -36,10 +36,8 @@ class _UsersPageState extends State<UsersPage> {
   Future<void> _edit([LocalUser? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => _UserDialog(
-        authService: widget.authService,
-        existing: existing,
-      ),
+      builder: (context) =>
+          _UserDialog(authService: widget.authService, existing: existing),
     );
     if (saved == true) {
       widget.onUsersChanged();
@@ -61,104 +59,87 @@ class _UsersPageState extends State<UsersPage> {
         if (!snapshot.hasData) return const LoadingView();
         final users = snapshot.data!;
         final scheme = Theme.of(context).colorScheme;
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1040),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageHeading(
-                    title: 'Users',
-                    subtitle:
-                        '${users.length} local cashier account'
-                        '${users.length == 1 ? '' : 's'} · '
-                        'Admin access controls settings and user management.',
-                    actions: [
-                      FilledButton.icon(
-                        key: const Key('add-user-button'),
-                        onPressed: () => _edit(),
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
-                        label: const Text('Add user'),
+        return RecordsPanel(
+          maxWidth: 1040,
+          header: [
+            PageHeading(
+              subtitle:
+                  '${users.length} local cashier account'
+                  '${users.length == 1 ? '' : 's'} · '
+                  'Owners manage accounts and store settings.',
+              actions: [
+                FilledButton.icon(
+                  key: const Key('add-user-button'),
+                  onPressed: () => _edit(),
+                  icon: const Icon(Icons.person_add_alt_1_rounded),
+                  label: const Text('Add user'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+          ],
+          body: RecordList(
+            count: users.length,
+            empty: const EmptyHint(
+              icon: Icons.group_outlined,
+              title: 'No users',
+            ),
+            builder: (context, index) => Column(
+              children: [
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: users[index].isAdmin
+                        ? scheme.primaryContainer
+                        : scheme.secondaryContainer,
+                    child: Icon(
+                      users[index].isAdmin
+                          ? Icons.shield_outlined
+                          : Icons.person_outline_rounded,
+                      size: 20,
+                    ),
+                  ),
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          users[index].name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (users[index].id == widget.currentUser.id) ...[
+                        const SizedBox(width: 8),
+                        const InfoPill(label: 'You'),
+                      ],
+                    ],
+                  ),
+                  subtitle: Text(
+                    [
+                      '@${users[index].username}',
+                      users[index].email,
+                      users[index].isAdmin ? 'Owner' : 'Staff',
+                      if (users[index].phone.isNotEmpty) users[index].phone,
+                    ].join(' · '),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InfoPill(
+                        label: users[index].active ? 'Active' : 'Disabled',
+                        color: users[index].active
+                            ? Colors.green.shade700
+                            : scheme.error,
+                      ),
+                      IconButton(
+                        tooltip: 'Edit user',
+                        onPressed: () => _edit(users[index]),
+                        icon: const Icon(Icons.edit_outlined),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Card(
-                    elevation: 0,
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (var index = 0; index < users.length; index++)
-                          Column(
-                            children: [
-                              ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: users[index].isAdmin
-                                      ? scheme.primaryContainer
-                                      : scheme.secondaryContainer,
-                                  child: Icon(
-                                    users[index].isAdmin
-                                        ? Icons.shield_outlined
-                                        : Icons.person_outline_rounded,
-                                    size: 20,
-                                  ),
-                                ),
-                                title: Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        users[index].name,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    if (users[index].id ==
-                                        widget.currentUser.id) ...[
-                                      const SizedBox(width: 8),
-                                      const InfoPill(label: 'You'),
-                                    ],
-                                  ],
-                                ),
-                                subtitle: Text(
-                                  [
-                                    users[index].email,
-                                    users[index].isAdmin ? 'Owner' : 'Staff',
-                                    if (users[index].phone.isNotEmpty)
-                                      users[index].phone,
-                                  ].join(' · '),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    InfoPill(
-                                      label: users[index].active
-                                          ? 'Active'
-                                          : 'Disabled',
-                                      color: users[index].active
-                                          ? Colors.green.shade700
-                                          : scheme.error,
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Edit user',
-                                      onPressed: () => _edit(users[index]),
-                                      icon: const Icon(Icons.edit_outlined),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (index < users.length - 1)
-                                const Divider(height: 1),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                if (index < users.length - 1) const Divider(height: 1),
+              ],
             ),
           ),
         );
@@ -178,6 +159,7 @@ class _UserDialog extends StatefulWidget {
 }
 
 class _UserDialogState extends State<_UserDialog> {
+  final _usernameController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
@@ -192,6 +174,7 @@ class _UserDialogState extends State<_UserDialog> {
   void initState() {
     super.initState();
     final existing = widget.existing;
+    _usernameController.text = existing?.username ?? '';
     _nameController = TextEditingController(text: existing?.name ?? '');
     _emailController = TextEditingController(text: existing?.email ?? '');
     _phoneController = TextEditingController(text: existing?.phone ?? '');
@@ -202,6 +185,7 @@ class _UserDialogState extends State<_UserDialog> {
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
@@ -218,6 +202,7 @@ class _UserDialogState extends State<_UserDialog> {
       if (widget.existing == null) {
         await widget.authService.createUser(
           name: _nameController.text,
+          username: _usernameController.text,
           email: _emailController.text,
           password: _passwordController.text,
           role: _role,
@@ -227,6 +212,7 @@ class _UserDialogState extends State<_UserDialog> {
         await widget.authService.updateUser(
           id: widget.existing!.id,
           name: _nameController.text,
+          username: _usernameController.text,
           email: _emailController.text,
           role: _role,
           phone: _phoneController.text,
@@ -293,6 +279,17 @@ class _UserDialogState extends State<_UserDialog> {
                               value == null || value.trim().isEmpty
                               ? 'Enter a name.'
                               : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          key: const Key('user-username'),
+                          controller: _usernameController,
+                          autocorrect: false,
+                          decoration: const InputDecoration(
+                            labelText: 'Username',
+                            hintText: 'Defaults to your name',
+                            prefixIcon: Icon(Icons.alternate_email),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         TextFormField(

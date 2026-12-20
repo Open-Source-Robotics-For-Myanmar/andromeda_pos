@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/store_logo.dart';
 import '../auth/local_auth_service.dart';
 
 class FirstRunSetupPage extends StatefulWidget {
@@ -17,6 +18,7 @@ class FirstRunSetupPage extends StatefulWidget {
 }
 
 class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
+  final _usernameController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -29,6 +31,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmationController.dispose();
@@ -46,6 +49,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
     try {
       final user = await widget.authService.createFirstAdmin(
         name: _nameController.text,
+        username: _usernameController.text,
         email: _emailController.text,
         password: _passwordController.text,
       );
@@ -142,32 +146,22 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: colors.primary,
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: const Icon(
-            Icons.storefront_rounded,
-            color: Colors.white,
-            size: 26,
-          ),
-        ),
+        const StoreLogo(),
         const SizedBox(width: 13),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Andromeda', style: Theme.of(context).textTheme.titleLarge),
-            Text(
-              'POINT OF SALE',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                letterSpacing: 1.5,
-                color: colors.onSurfaceVariant,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Andromeda', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'POINT OF SALE',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  letterSpacing: 1.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -213,6 +207,17 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                     : null,
               ),
               const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('owner-username'),
+                controller: _usernameController,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  labelText: 'Username',
+                  hintText: 'Defaults to your name',
+                  prefixIcon: Icon(Icons.alternate_email),
+                ),
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 key: const Key('owner-email'),
                 controller: _emailController,

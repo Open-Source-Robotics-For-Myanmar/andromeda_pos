@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+enum StockFilter { all, low, out }
+
 enum PosSection {
   dashboard,
   cashier,
@@ -57,5 +59,5 @@ extension PosSectionDetails on PosSection {
     PosSection.settings => Icons.settings_rounded,
   };
 
-  bool get adminOnly => this == PosSection.users || this == PosSection.settings;
+  bool get adminOnly => this == PosSection.users;
 }

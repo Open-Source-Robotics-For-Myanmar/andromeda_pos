@@ -537,24 +537,22 @@ class PosService {
 
   Future<AppSetting> setting() async {
     final document = await _repository.findById('settings', 'app_settings');
-    return document == null ? const AppSetting() : AppSetting.fromDocument(document);
+    return document == null
+        ? const AppSetting()
+        : AppSetting.fromDocument(document);
   }
 
   Future<AppSetting> saveSetting({
     required String name,
-    required String logo,
     required String phone,
     required String address,
     required String marquee,
   }) async {
     final setting = AppSetting(
       name: name.trim().isEmpty ? 'Andromeda POS' : name.trim(),
-      logo: logo.trim(),
       phone: phone.trim(),
       address: address.trim(),
-      marquee: marquee.trim().isEmpty
-          ? 'Welcome to Andromeda POS'
-          : marquee.trim(),
+      marquee: marquee.trim(),
       updatedAt: DateTime.now().toUtc(),
     );
     await _repository.save('settings', setting.toDocument());

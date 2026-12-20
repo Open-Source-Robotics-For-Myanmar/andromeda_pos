@@ -1,7 +1,7 @@
 # Docker image ဖြင့် Flutter eLinux Project အသစ် ဖန်တီးခြင်း
 
 အောက်ပါ command များကို project အသစ်ထားလိုသော parent directory မှ run ပါ။
-Docker image `romrobotics/flutter_elinux_builder:ubuntu22` ကို အရင် build လုပ်ထားရပါမယ်။
+Docker image `romrobotics/flutter_app_builder:arm64` ကို အရင် build လုပ်ထားရပါမယ်။
 
 ```bash
 PROJECT_NAME=my_flutter_app
@@ -13,7 +13,7 @@ mkdir "$PROJECT_NAME"
 docker run --rm -it \
   -v "$PWD/$PROJECT_NAME:/workspace" \
   -w /workspace \
-  romrobotics/flutter_elinux_builder:ubuntu22 \
+  romrobotics/flutter_app_builder:arm64 \
   flutter-elinux create --platforms=elinux --project-name "$PROJECT_NAME" .
 ```
 

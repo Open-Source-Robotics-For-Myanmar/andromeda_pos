@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'json_pos_repository.dart';
 import 'pos_repository.dart';
 
-const backupDirectory = '/tmp/json_backup';
+const legacyBackupDirectory = '/tmp/json_backup';
 
 abstract interface class BackupFiles {
   Future<List<String>> list();
@@ -21,10 +21,14 @@ class BackupService extends ChangeNotifier {
     this.files,
     this._settings, {
     DateTime Function()? now,
+    this.location = 'json_backup',
+    this.download,
   }) : _now = now ?? DateTime.now;
 
   final JsonPosRepository _repository;
   final BackupFiles files;
+  final String location;
+  final Future<void> Function(String name)? download;
   final JsonStorage _settings;
   final DateTime Function() _now;
   Timer? _timer;

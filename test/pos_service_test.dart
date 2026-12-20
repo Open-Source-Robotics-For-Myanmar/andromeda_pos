@@ -213,7 +213,6 @@ void main() {
 
       final saved = await service.saveSetting(
         name: 'My Shop',
-        logo: '',
         phone: '0912345',
         address: 'Yangon',
         marquee: 'Welcome',

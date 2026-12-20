@@ -35,7 +35,7 @@ run ပြီး host OS ရဲ့ Chrome ကနေ ဖွင့်သုံး�
 ပထမဆုံး build မလုပ်ခင် repo root ကနေ တစ်ကြိမ် run ပါ။
 
 ```bash
-cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+cd /home/mr_robot/Desktop/Git2/andromeda_pos
 ./00_setup_dwin_lcd_device/prepare_sdks.sh
 ```
 
@@ -49,16 +49,18 @@ SDK checkout ရှိပြီးသားဖြစ်ပါက revision ကိ
 
 ## Docker Build Command
 
+`arm64` tag က build ထုတ်မယ့် target ကို ညွှန်ပြပါတယ်။ Image ကိုယ်တိုင်က Linux x86_64 မှာ run ပါတယ်။
+
 Repo root ကနေ run လုပ်ရန်:
 
 ```bash
-cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+cd /home/mr_robot/Desktop/Git2/andromeda_pos
 
 docker build \
   --build-arg UID="$(id -u)" \
   --build-arg GID="$(id -g)" \
   -f 00_setup_dwin_lcd_device/Dockerfile \
-  -t romrobotics/flutter_elinux_builder:ubuntu22 .
+  -t romrobotics/flutter_app_builder:arm64 .
 ```
 
 - `UID`/`GID` ကို ချန်ထားခဲ့ရင် default `1000:1000` ဖြစ်ပါတယ်။
@@ -72,14 +74,14 @@ docker build \
 Build အောင်မြင်သွားရင်:
 
 ```bash
-docker image inspect romrobotics/flutter_elinux_builder:ubuntu22 \
+docker image inspect romrobotics/flutter_app_builder:arm64 \
   --format '{{.Id}} {{.Size}} bytes'
 ```
 
 Image ထဲက tool versions စစ်ရန် (build ပြီးနောက်):
 
 ```bash
-docker run --rm --network none romrobotics/flutter_elinux_builder:ubuntu22 bash -ec '
+docker run --rm --network none romrobotics/flutter_app_builder:arm64 bash -ec '
   flutter --version
   flutter-elinux --version
   adb version
@@ -95,7 +97,7 @@ Container က host network ကို သုံးပြီး web server ကိ�
 ```bash
 docker run --rm -it --network host \
   -v "$PWD:/workspace" \
-  romrobotics/flutter_elinux_builder:ubuntu22 \
+  romrobotics/flutter_app_builder:arm64 \
   flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
 ```
 
@@ -105,7 +107,7 @@ Server ကို ရပ်ဖို့ terminal မှာ `q` နှိပ်ပ
 
 ## Build ရလဒ်
 
-- Image name: `romrobotics/flutter_elinux_builder:ubuntu22`
+- Image name: `romrobotics/flutter_app_builder:arm64`
 - Flutter SDK: `/opt/flutter`
 - flutter-elinux: `/opt/flutter-elinux`
 - adb: `/opt/android-sdk/platform-tools/adb`

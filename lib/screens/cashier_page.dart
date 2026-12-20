@@ -22,15 +22,10 @@ class CashierPage extends StatefulWidget {
 }
 
 class _CashierData {
-  const _CashierData({
-    required this.products,
-    required this.categories,
-    required this.setting,
-  });
+  const _CashierData({required this.products, required this.categories});
 
   final List<Product> products;
   final List<ProductCategory> categories;
-  final AppSetting setting;
 }
 
 class _CashierPageState extends State<CashierPage> {
@@ -57,21 +52,12 @@ class _CashierPageState extends State<CashierPage> {
   Future<_CashierData> _load() async {
     final products = await widget.service.products();
     final categories = await widget.service.categories();
-    final setting = await widget.service.setting();
-    return _CashierData(
-      products: products,
-      categories: categories,
-      setting: setting,
-    );
+    return _CashierData(products: products, categories: categories);
   }
 
   void _addToCart(Product product) {
     if (product.totalStock <= 0) {
-      showPosSnack(
-        context,
-        '${product.name} is out of stock.',
-        error: true,
-      );
+      showPosSnack(context, '${product.name} is out of stock.', error: true);
       return;
     }
     final current = _cart[product.id] ?? 0;
@@ -114,10 +100,7 @@ class _CashierPageState extends State<CashierPage> {
       final sale = await widget.service.checkout(
         lines: _cart.entries
             .map(
-              (entry) => CartLine(
-                productId: entry.key,
-                quantity: entry.value,
-              ),
+              (entry) => CartLine(productId: entry.key, quantity: entry.value),
             )
             .toList(),
         paymentType: _paymentType,
@@ -144,11 +127,7 @@ class _CashierPageState extends State<CashierPage> {
       }
     } catch (error) {
       if (mounted) {
-        showPosSnack(
-          context,
-          'Checkout failed: $error',
-          error: true,
-        );
+        showPosSnack(context, 'Checkout failed: $error', error: true);
       }
     } finally {
       if (mounted) setState(() => _checkingOut = false);
@@ -176,22 +155,28 @@ class _CashierPageState extends State<CashierPage> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
-            final catalog = _buildCatalog(context, data, compact: !wide);
-            final cart = _buildCart(
-              context,
-              productsById,
-              data.setting,
-              compact: !wide,
-            );
+            final catalog = _buildCatalog(context, data);
+            final cart = _buildCart(context, productsById);
             if (!wide) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              return DefaultTabController(
+                length: 2,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    catalog,
-                    const SizedBox(height: 18),
-                    cart,
+                    TabBar(
+                      tabs: [
+                        const Tab(text: 'Products'),
+                        Tab(
+                          text:
+                              'Current order (${_cart.values.fold<int>(0, (a, b) => a + b)})',
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: TabBarView(children: [catalog, cart]),
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -216,11 +201,7 @@ class _CashierPageState extends State<CashierPage> {
     );
   }
 
-  Widget _buildCatalog(
-    BuildContext context,
-    _CashierData data, {
-    required bool compact,
-  }) {
+  Widget _buildCatalog(BuildContext context, _CashierData data) {
     final query = _search.trim().toLowerCase();
     final filtered = data.products.where((product) {
       final matchesSearch =
@@ -236,7 +217,6 @@ class _CashierPageState extends State<CashierPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageHeading(
-          title: 'Point of Sale',
           subtitle:
               '${data.products.length} products · '
               '${data.products.where((p) => p.totalStock > 0).length} available',
@@ -293,30 +273,23 @@ class _CashierPageState extends State<CashierPage> {
           ),
         ],
         const SizedBox(height: 14),
-        _maybeExpand(
-          compact: compact,
+        Expanded(
           child: filtered.isEmpty
               ? const EmptyHint(
                   icon: Icons.inventory_2_outlined,
                   title: 'No products found',
-                  message:
-                      'Add products from the Products section or adjust your filter.',
+                  message: 'Add products from the Products section or adjust your filter.',
                 )
               : GridView.builder(
                   key: const Key('cashier-product-grid'),
-                  shrinkWrap: compact,
-                  physics: compact
-                      ? const NeverScrollableScrollPhysics()
-                      : null,
                   padding: const EdgeInsets.only(bottom: 12),
                   itemCount: filtered.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 230,
-                        mainAxisExtent: 146,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 230,
+                    mainAxisExtent: 146,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
                   itemBuilder: (context, index) {
                     final product = filtered[index];
                     final inCart = _cart[product.id] ?? 0;
@@ -332,12 +305,7 @@ class _CashierPageState extends State<CashierPage> {
     );
   }
 
-  Widget _buildCart(
-    BuildContext context,
-    Map<String, Product> productsById,
-    AppSetting setting, {
-    required bool compact,
-  }) {
+  Widget _buildCart(BuildContext context, Map<String, Product> productsById) {
     final entries = _cart.entries
         .where((entry) => productsById.containsKey(entry.key))
         .toList();
@@ -376,8 +344,7 @@ class _CashierPageState extends State<CashierPage> {
             ),
             const SizedBox(height: 8),
             if (entries.isEmpty)
-              _maybeExpand(
-                compact: compact,
+              Expanded(
                 child: const EmptyHint(
                   icon: Icons.shopping_cart_outlined,
                   title: 'Cart is empty',
@@ -385,13 +352,8 @@ class _CashierPageState extends State<CashierPage> {
                 ),
               )
             else
-              _maybeExpand(
-                compact: compact,
+              Expanded(
                 child: ListView.separated(
-                  shrinkWrap: compact,
-                  physics: compact
-                      ? const NeverScrollableScrollPhysics()
-                      : null,
                   itemCount: entries.length,
                   separatorBuilder: (context, index) =>
                       const Divider(height: 1),
@@ -523,16 +485,6 @@ class _CashierPageState extends State<CashierPage> {
                     : 'Checkout · ${formatCurrency(subtotal)}',
               ),
             ),
-            if (setting.marquee.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                setting.marquee,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
           ],
         ),
       ),
@@ -628,6 +580,3 @@ class _ProductTile extends StatelessWidget {
     );
   }
 }
-
-Widget _maybeExpand({required bool compact, required Widget child}) =>
-    compact ? child : Expanded(child: child);

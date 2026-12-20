@@ -56,11 +56,7 @@ class _SalesPageState extends State<SalesPage> {
     for (final item in items) {
       itemsBySale.putIfAbsent(item.saleId, () => <SaleItem>[]).add(item);
     }
-    return _SalesData(
-      sales: sales,
-      itemsBySale: itemsBySale,
-      setting: setting,
-    );
+    return _SalesData(sales: sales, itemsBySale: itemsBySale, setting: setting);
   }
 
   void _reload() {
@@ -77,7 +73,11 @@ class _SalesPageState extends State<SalesPage> {
     setState(() {
       _anchor = switch (_period) {
         SalesPeriod.day => _anchor.add(Duration(days: direction)),
-        SalesPeriod.month => DateTime(_anchor.year, _anchor.month + direction, 1),
+        SalesPeriod.month => DateTime(
+          _anchor.year,
+          _anchor.month + direction,
+          1,
+        ),
         SalesPeriod.year => DateTime(_anchor.year + direction, 1, 1),
       };
     });
@@ -127,172 +127,134 @@ class _SalesPageState extends State<SalesPage> {
               ),
         );
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1240),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageHeading(
-                    title: 'Sales & Vouchers',
-                    subtitle:
-                        'Review vouchers and totals for the selected period.',
-                    actions: [
-                      OutlinedButton.icon(
-                        onPressed: _reload,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Refresh'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SegmentedButton<SalesPeriod>(
-                        segments: [
-                          for (final period in SalesPeriod.values)
-                            ButtonSegment(
-                              value: period,
-                              label: Text(period.label),
-                            ),
-                        ],
-                        selected: {_period},
-                        onSelectionChanged: (selection) => setState(() {
-                          _period = selection.first;
-                        }),
-                        showSelectedIcon: false,
-                      ),
-                      Card(
-                        elevation: 0,
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Previous period',
-                                onPressed: () => _step(-1),
-                                icon: const Icon(Icons.chevron_left_rounded),
-                              ),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minWidth: 110,
-                                ),
-                                child: Text(
-                                  _rangeLabel(),
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Next period',
-                                onPressed: () => _step(1),
-                                icon: const Icon(Icons.chevron_right_rounded),
-                              ),
-                            ],
+        return RecordsPanel(
+          maxWidth: 1240,
+          header: [
+            PageHeading(
+              subtitle: 'Review vouchers and totals for the selected period.',
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Refresh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<SalesPeriod>(
+                  segments: [
+                    for (final period in SalesPeriod.values)
+                      ButtonSegment(value: period, label: Text(period.label)),
+                  ],
+                  selected: {_period},
+                  onSelectionChanged: (selection) => setState(() {
+                    _period = selection.first;
+                  }),
+                  showSelectedIcon: false,
+                ),
+                Card(
+                  elevation: 0,
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Previous period',
+                          onPressed: () => _step(-1),
+                          icon: const Icon(Icons.chevron_left_rounded),
+                        ),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 110),
+                          child: Text(
+                            _rangeLabel(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            setState(() => _anchor = DateTime.now()),
-                        child: const Text('Today'),
-                      ),
-                    ],
+                        IconButton(
+                          tooltip: 'Next period',
+                          onPressed: () => _step(1),
+                          icon: const Icon(Icons.chevron_right_rounded),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: 4,
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 280,
-                          mainAxisExtent: 112,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 14,
-                        ),
-                    itemBuilder: (context, index) {
-                      final scheme = Theme.of(context).colorScheme;
-                      return switch (index) {
-                        0 => MetricCard(
-                          label: 'Net sales · ${_rangeLabel()}',
-                          value: formatCurrency(totalSales),
-                          helper: '${filtered.length} vouchers',
-                          icon: Icons.trending_up_rounded,
-                        ),
-                        1 => MetricCard(
-                          label: 'Gross profit',
-                          value: formatCurrency(totalProfit),
-                          helper: 'Sale price minus cost',
-                          icon: Icons.savings_outlined,
-                          color: scheme.tertiary,
-                        ),
-                        2 => MetricCard(
-                          label: 'Tax collected',
-                          value: formatCurrency(totalTax),
-                          helper: 'Recorded on vouchers',
-                          icon: Icons.account_balance_outlined,
-                          color: Colors.blue.shade700,
-                        ),
-                        _ => MetricCard(
-                          label: 'Items sold',
-                          value: formatNumber(itemsSold),
-                          helper: 'Units across all vouchers',
-                          icon: Icons.shopping_bag_outlined,
-                          color: Colors.orange.shade800,
-                        ),
-                      };
-                    },
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _anchor = DateTime.now()),
+                  child: const Text('Today'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            MetricStrip(
+              count: 4,
+              builder: (context, index) {
+                final scheme = Theme.of(context).colorScheme;
+                return switch (index) {
+                  0 => MetricCard(
+                    label: 'Net sales · ${_rangeLabel()}',
+                    value: formatCurrency(totalSales),
+                    helper: '${filtered.length} vouchers',
+                    icon: Icons.trending_up_rounded,
                   ),
-                  const SizedBox(height: 18),
-                  Card(
-                    elevation: 0,
-                    clipBehavior: Clip.antiAlias,
-                    child: filtered.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 36),
-                            child: EmptyHint(
-                              icon: Icons.receipt_long_outlined,
-                              title: 'No sales in this period',
-                              message:
-                                  'Complete a checkout or pick another date range.',
-                            ),
-                          )
-                        : Column(
-                            children: [
-                              for (var index = 0; index < filtered.length; index++)
-                                _SaleRow(
-                                  sale: filtered[index],
-                                  items:
-                                      data.itemsBySale[filtered[index].id] ??
-                                      const <SaleItem>[],
-                                  onTap: () => showReceiptDialog(
-                                    context,
-                                    sale: filtered[index],
-                                    items:
-                                        data.itemsBySale[filtered[index].id] ??
-                                        const <SaleItem>[],
-                                    setting: data.setting,
-                                  ),
-                                  showDivider: index < filtered.length - 1,
-                                ),
-                            ],
-                          ),
+                  1 => MetricCard(
+                    label: 'Gross profit',
+                    value: formatCurrency(totalProfit),
+                    helper: 'Sale price minus cost',
+                    icon: Icons.savings_outlined,
+                    color: scheme.tertiary,
                   ),
-                ],
+                  2 => MetricCard(
+                    label: 'Tax collected',
+                    value: formatCurrency(totalTax),
+                    helper: 'Recorded on vouchers',
+                    icon: Icons.account_balance_outlined,
+                    color: Colors.blue.shade700,
+                  ),
+                  _ => MetricCard(
+                    label: 'Items sold',
+                    value: formatNumber(itemsSold),
+                    helper: 'Units across all vouchers',
+                    icon: Icons.shopping_bag_outlined,
+                    color: Colors.orange.shade800,
+                  ),
+                };
+              },
+            ),
+            const SizedBox(height: 18),
+          ],
+          body: RecordList(
+            count: filtered.length,
+            empty: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 36),
+              child: EmptyHint(
+                icon: Icons.receipt_long_outlined,
+                title: 'No sales in this period',
+                message: 'Complete a checkout or pick another date range.',
               ),
+            ),
+            builder: (context, index) => _SaleRow(
+              sale: filtered[index],
+              items: data.itemsBySale[filtered[index].id] ?? const <SaleItem>[],
+              onTap: () => showReceiptDialog(
+                context,
+                sale: filtered[index],
+                items:
+                    data.itemsBySale[filtered[index].id] ?? const <SaleItem>[],
+                setting: data.setting,
+              ),
+              showDivider: index < filtered.length - 1,
             ),
           ),
         );
@@ -356,9 +318,8 @@ class _SaleRow extends StatelessWidget {
             children: [
               Text(
                 formatCurrency(sale.netTotal),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
                 'Profit ${formatNumber(sale.profit)}',

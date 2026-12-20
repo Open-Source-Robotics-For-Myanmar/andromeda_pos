@@ -2,14 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 class PageHeading extends StatelessWidget {
   const PageHeading({
-    required this.title,
-    this.subtitle,
+    this.title,
+    required this.subtitle,
     this.actions = const <Widget>[],
     super.key,
   });
 
-  final String title;
-  final String? subtitle;
+  final String? title;
+  final String subtitle;
   final List<Widget> actions;
 
   @override
@@ -18,11 +18,11 @@ class PageHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, style: Theme.of(context).textTheme.headlineMedium),
-        if (subtitle != null) ...[
+        if (title != null) ...[
+          Text(title!, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 6),
-          Text(subtitle!, style: Theme.of(context).textTheme.bodyLarge),
         ],
+        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
       ],
     );
     if (actions.isEmpty) return titleBlock;
@@ -47,6 +47,7 @@ class MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
+    this.onTap,
     this.helper,
     this.color,
     super.key,
@@ -55,6 +56,7 @@ class MetricCard extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
+  final VoidCallback? onTap;
   final String? helper;
   final Color? color;
 
@@ -64,56 +66,58 @@ class MetricCard extends StatelessWidget {
     final accent = color ?? scheme.primary;
     return Card(
       elevation: 0,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: accent, size: 22),
               ),
-              child: Icon(icon, color: accent, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (helper != null) ...[
-                    const SizedBox(height: 2),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      helper!,
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    if (helper != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        helper!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -155,9 +159,8 @@ class EmptyHint extends StatelessWidget {
                 Text(
                   message!,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
             ],
@@ -207,12 +210,7 @@ class LoadingView extends StatelessWidget {
 }
 
 class InfoPill extends StatelessWidget {
-  const InfoPill({
-    required this.label,
-    this.color,
-    this.icon,
-    super.key,
-  });
+  const InfoPill({required this.label, this.color, this.icon, super.key});
 
   final String label;
   final Color? color;
@@ -237,10 +235,8 @@ class InfoPill extends StatelessWidget {
           ],
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: accent, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -291,4 +287,91 @@ void showPosSnack(BuildContext context, String message, {bool error = false}) {
         backgroundColor: error ? Theme.of(context).colorScheme.error : null,
       ),
     );
+}
+
+/// Keep actions and totals in place while records scroll independently.
+class RecordsPanel extends StatelessWidget {
+  const RecordsPanel({
+    required this.header,
+    required this.body,
+    this.maxWidth = 1040,
+    super.key,
+  });
+
+  final List<Widget> header;
+  final Widget body;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth + 40),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+        child: LayoutBuilder(
+          builder: (context, bounds) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Very short screens may need to pan the controls independently.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: bounds.maxHeight * .75),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: header,
+                  ),
+                ),
+              ),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class RecordList extends StatelessWidget {
+  const RecordList({
+    required this.count,
+    required this.builder,
+    this.empty,
+    super.key,
+  });
+  final int count;
+  final IndexedWidgetBuilder builder;
+  final Widget? empty;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    elevation: 0,
+    clipBehavior: Clip.antiAlias,
+    child: count == 0
+        ? Center(child: SingleChildScrollView(child: empty))
+        : ListView.builder(
+            key: const Key('record-rows'),
+            itemCount: count,
+            itemBuilder: builder,
+          ),
+  );
+}
+
+class MetricStrip extends StatelessWidget {
+  const MetricStrip({required this.count, required this.builder, super.key});
+  final int count;
+  final IndexedWidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => SizedBox(
+      height: 112,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: count,
+        itemExtent: (bounds.maxWidth / count).clamp(222.0, double.infinity),
+        itemBuilder: builder,
+      ),
+    ),
+  );
 }

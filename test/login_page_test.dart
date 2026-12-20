@@ -19,6 +19,7 @@ void main() {
     expect(find.text('Set up your POS'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('owner-name')), 'Cashier');
+    await tester.enterText(find.byKey(const Key('owner-username')), 'counter');
     await tester.enterText(
       find.byKey(const Key('owner-email')),
       'cashier@example.com',
@@ -47,6 +48,14 @@ void main() {
       find.byKey(const Key('email')),
       'cashier@example.com',
     );
+    await tester.enterText(find.byKey(const Key('password')), 'strong-pass-1');
+    await _minimizeKeyboard(tester);
+    await tester.tap(find.byKey(const Key('sign-in')));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(find.text('Good day, Cashier'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('email')), 'COUNTER');
     await tester.enterText(find.byKey(const Key('password')), 'strong-pass-1');
     await _minimizeKeyboard(tester);
     await tester.tap(find.byKey(const Key('sign-in')));

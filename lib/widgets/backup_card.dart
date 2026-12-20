@@ -13,7 +13,7 @@ class BackupCard extends StatelessWidget {
     super.key,
   });
   final BackupService service;
-  final VoidCallback onRestored;
+  final VoidCallback? onRestored;
 
   Future<void> _pickTime(BuildContext context) async {
     FocusScope.of(context).unfocus();
@@ -54,9 +54,7 @@ class BackupCard extends StatelessWidget {
               final files = snapshot.data;
               if (files == null) return const LoadingView();
               if (files.isEmpty) {
-                return const Center(
-                  child: Text('No JSON files in $backupDirectory/'),
-                );
+                return const Center(child: Text('No backups yet.'));
               }
               return ListView.builder(
                 itemCount: files.length,
@@ -116,7 +114,7 @@ class BackupCard extends StatelessWidget {
     if (navigator.mounted) navigator.pop();
     if (!context.mounted || service.error != null) return;
     showPosSnack(context, 'Database restored. Please sign in again.');
-    onRestored();
+    onRestored?.call();
   }
 
   @override
@@ -134,8 +132,13 @@ class BackupCard extends StatelessWidget {
             children: [
               Text('Database backups', style: theme.textTheme.titleLarge),
               const SizedBox(height: 6),
+              Text(
+                service.download != null
+                    ? 'The seven latest backups stay in this browser. Download important files before clearing site data.'
+                    : 'JSON files are stored in ${service.location}/. Keep a separate copy off this device.',
+              ),
               const Text(
-                'JSON files are saved in $backupDirectory/. Copy important backups elsewhere before restarting the device. Gallery images are stored separately.',
+                'Gallery images are separate. Daily backups run while the app is open and catch up at startup.',
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -156,12 +159,34 @@ class BackupCard extends StatelessWidget {
                     icon: const Icon(Icons.backup_outlined),
                     label: const Text('Back up now'),
                   ),
-                  OutlinedButton.icon(
-                    key: const Key('restore-database'),
-                    onPressed: service.busy ? null : () => _restore(context),
-                    icon: const Icon(Icons.restore),
-                    label: const Text('Restore database'),
-                  ),
+                  if (onRestored != null &&
+                      service.download != null &&
+                      service.lastFile != null)
+                    OutlinedButton.icon(
+                      onPressed: service.busy
+                          ? null
+                          : () async {
+                              try {
+                                await service.download!(service.lastFile!);
+                              } catch (error) {
+                                if (context.mounted) {
+                                  showPosSnack(
+                                    context,
+                                    'Download failed. $error',
+                                  );
+                                }
+                              }
+                            },
+                      icon: const Icon(Icons.download),
+                      label: const Text('Download latest'),
+                    ),
+                  if (onRestored != null)
+                    OutlinedButton.icon(
+                      key: const Key('restore-database'),
+                      onPressed: service.busy ? null : () => _restore(context),
+                      icon: const Icon(Icons.restore),
+                      label: const Text('Restore database'),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),

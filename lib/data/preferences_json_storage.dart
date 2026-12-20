@@ -3,17 +3,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'pos_repository.dart';
 
 class PreferencesJsonStorage implements JsonStorage {
-  PreferencesJsonStorage(this._preferences);
+  PreferencesJsonStorage(
+    this._preferences, {
+    this.key = 'andromeda_pos.json_database',
+  });
 
-  static const _databaseKey = 'andromeda_pos.json_database';
+  final String key;
 
   final SharedPreferencesAsync _preferences;
 
   @override
-  Future<String?> read() => _preferences.getString(_databaseKey);
+  Future<String?> read() => _preferences.getString(key);
 
   @override
   Future<void> write(String json) async {
-    await _preferences.setString(_databaseKey, json);
+    await _preferences.setString(key, json);
   }
 }

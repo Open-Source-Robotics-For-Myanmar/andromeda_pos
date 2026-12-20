@@ -89,12 +89,12 @@ class _GalleryPageState extends State<GalleryPage> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  widget.picking ? 'Choose photo' : 'Gallery',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
+              if (widget.picking)
+                Expanded(
+                  child: Text('Choose photo', style: Theme.of(context).textTheme.titleLarge),
+                )
+              else
+                const Spacer(),
               FilledButton.icon(
                 key: const Key('gallery-camera'),
                 onPressed: _capture,

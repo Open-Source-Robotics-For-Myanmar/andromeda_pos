@@ -47,6 +47,25 @@ void main() {
   });
 
   test(
+    'legacy backups stay readable while new files go to persistent storage',
+    () async {
+      final oldName = await files.write('old', now);
+      final current = LocalBackupFiles(
+        directory: '${root.path}/data/json_backup',
+        legacyDirectory: '${root.path}/json_backup',
+      );
+      final newName = await current.write(
+        'new',
+        now.add(const Duration(days: 1)),
+      );
+      expect(await current.list(), [newName, oldName]);
+      expect(await current.read(oldName), 'old');
+      expect(await current.read(newName), 'new');
+      expect(await files.list(), [oldName]);
+    },
+  );
+
+  test(
     'a database with accounts cannot be replaced by a setup-only backup',
     () async {
       await service.backupNow();

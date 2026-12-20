@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'store_logo.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
 
@@ -10,11 +11,8 @@ Future<void> showReceiptDialog(
   required AppSetting setting,
 }) => showDialog<void>(
   context: context,
-  builder: (context) => _ReceiptDialog(
-    sale: sale,
-    items: items,
-    setting: setting,
-  ),
+  builder: (context) =>
+      _ReceiptDialog(sale: sale, items: items, setting: setting),
 );
 
 class _ReceiptDialog extends StatelessWidget {
@@ -42,24 +40,20 @@ class _ReceiptDialog extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  const StoreLogo(width: 58),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          setting.name,
-                          style: theme.textTheme.titleLarge,
-                        ),
+                        Text(setting.name, style: theme.textTheme.titleLarge),
                         if (setting.address.isNotEmpty)
                           Text(
                             setting.address,
                             style: theme.textTheme.bodySmall,
                           ),
                         if (setting.phone.isNotEmpty)
-                          Text(
-                            setting.phone,
-                            style: theme.textTheme.bodySmall,
-                          ),
+                          Text(setting.phone, style: theme.textTheme.bodySmall),
                       ],
                     ),
                   ),
@@ -162,9 +156,8 @@ class _TotalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = bold
-        ? Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          )
+        ? Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700)
         : Theme.of(context).textTheme.bodyMedium;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),

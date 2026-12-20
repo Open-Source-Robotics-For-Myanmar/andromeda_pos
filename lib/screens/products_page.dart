@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/pos_service.dart';
 import '../data/product_media.dart';
 import '../models/pos_models.dart';
+import '../navigation.dart';
 import '../utils/formatters.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/product_photo.dart';
@@ -27,9 +28,11 @@ class ProductsPage extends StatefulWidget {
     required this.service,
     required this.onDataChanged,
     this.media,
+    this.initialFilter = StockFilter.all,
     super.key,
   });
 
+  final StockFilter initialFilter;
   final PosService service;
   final VoidCallback onDataChanged;
   final ProductMedia? media;
@@ -56,7 +59,7 @@ class _ProductsPageState extends State<ProductsPage> {
   Future<_ProductData>? _future;
   final TextEditingController _searchController = TextEditingController();
   String _search = '';
-  String _filter = 'all';
+  late StockFilter _filter = widget.initialFilter;
 
   @override
   void initState() {
@@ -187,9 +190,9 @@ class _ProductsPageState extends State<ProductsPage> {
               product.description.toLowerCase().contains(query) ||
               product.unit.toLowerCase().contains(query);
           final matchesFilter = switch (_filter) {
-            'out' => product.isOutOfStock,
-            'low' => product.isLowStock,
-            _ => true,
+            StockFilter.out => product.isOutOfStock,
+            StockFilter.low => product.isLowStock,
+            StockFilter.all => true,
           };
           return matchesSearch && matchesFilter;
         }).toList();
@@ -200,120 +203,105 @@ class _ProductsPageState extends State<ProductsPage> {
           for (final brand in data.brands) brand.id: brand.name,
         };
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1280),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageHeading(
-                    title: 'Products',
-                    subtitle:
-                        '${data.products.length} items · '
-                        '${data.products.where((p) => p.isLowStock).length} low · '
-                        '${data.products.where((p) => p.isOutOfStock).length} out of stock',
-                    actions: [
-                      FilledButton.icon(
-                        key: const Key('add-product-button'),
-                        onPressed: () => _addProduct(data),
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('Add product'),
-                      ),
-                    ],
+        return RecordsPanel(
+          maxWidth: 1280,
+          header: [
+            PageHeading(
+              subtitle:
+                  '${data.products.length} items · '
+                  '${data.products.where((p) => p.isLowStock).length} low · '
+                  '${data.products.where((p) => p.isOutOfStock).length} out of stock',
+              actions: [
+                FilledButton.icon(
+                  key: const Key('add-product-button'),
+                  onPressed: () => _addProduct(data),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add product'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final search = TextField(
+                  key: const Key('product-search'),
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _search = value),
+                  decoration: const InputDecoration(
+                    hintText: 'Search products…',
+                    prefixIcon: Icon(Icons.search_rounded),
                   ),
-                  const SizedBox(height: 16),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final search = TextField(
-                        key: const Key('product-search'),
-                        controller: _searchController,
-                        onChanged: (value) => setState(() => _search = value),
-                        decoration: const InputDecoration(
-                          hintText: 'Search products…',
-                          prefixIcon: Icon(Icons.search_rounded),
-                        ),
-                      );
-                      final filters = Wrap(
-                        spacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('All'),
-                            selected: _filter == 'all',
-                            onSelected: (_) => setState(() => _filter = 'all'),
-                          ),
-                          ChoiceChip(
-                            label: const Text('Low stock'),
-                            selected: _filter == 'low',
-                            onSelected: (_) => setState(() => _filter = 'low'),
-                          ),
-                          ChoiceChip(
-                            label: const Text('Out of stock'),
-                            selected: _filter == 'out',
-                            onSelected: (_) => setState(() => _filter = 'out'),
-                          ),
-                        ],
-                      );
-                      if (constraints.maxWidth >= 760) {
-                        return Row(
-                          children: [
-                            Expanded(child: search),
-                            const SizedBox(width: 14),
-                            filters,
-                          ],
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          search,
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: filters,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  if (filtered.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40),
-                      child: EmptyHint(
-                        icon: Icons.inventory_2_outlined,
-                        title: 'No products match',
-                        message: 'Add a product or adjust the search and stock filter.',
-                      ),
-                    )
-                  else
-                    Card(
-                      elevation: 0,
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var index = 0; index < filtered.length; index++)
-                            _ProductRow(
-                              media: widget.media ?? productMedia,
-                              product: filtered[index],
-                              brandName:
-                                  brandsById[filtered[index].brandId] ?? '',
-                              categoryNames: filtered[index].categoryIds
-                                  .map((id) => categoriesById[id])
-                                  .whereType<String>()
-                                  .toList(),
-                              showDivider: index < filtered.length - 1,
-                              onEdit: () => _editProduct(data, filtered[index]),
-                              onStock: () => _adjustStock(filtered[index]),
-                              onHistory: () => _showHistory(filtered[index]),
-                              onDelete: () => _deleteProduct(filtered[index]),
-                            ),
-                        ],
-                      ),
+                );
+                final filters = Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('All'),
+                      selected: _filter == StockFilter.all,
+                      onSelected: (_) =>
+                          setState(() => _filter = StockFilter.all),
                     ),
-                ],
+                    ChoiceChip(
+                      label: const Text('Low stock'),
+                      selected: _filter == StockFilter.low,
+                      onSelected: (_) =>
+                          setState(() => _filter = StockFilter.low),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Out of stock'),
+                      selected: _filter == StockFilter.out,
+                      onSelected: (_) =>
+                          setState(() => _filter = StockFilter.out),
+                    ),
+                  ],
+                );
+                if (constraints.maxWidth >= 760) {
+                  return Row(
+                    children: [
+                      Expanded(child: search),
+                      const SizedBox(width: 14),
+                      filters,
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    search,
+                    const SizedBox(height: 10),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: filters,
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+          ],
+          body: RecordList(
+            count: filtered.length,
+            empty: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: EmptyHint(
+                icon: Icons.inventory_2_outlined,
+                title: 'No products match',
+                message: 'Add a product or adjust the search and stock filter.',
               ),
+            ),
+            builder: (context, index) => _ProductRow(
+              media: widget.media ?? productMedia,
+              product: filtered[index],
+              brandName: brandsById[filtered[index].brandId] ?? '',
+              categoryNames: filtered[index].categoryIds
+                  .map((id) => categoriesById[id])
+                  .whereType<String>()
+                  .toList(),
+              showDivider: index < filtered.length - 1,
+              onEdit: () => _editProduct(data, filtered[index]),
+              onStock: () => _adjustStock(filtered[index]),
+              onHistory: () => _showHistory(filtered[index]),
+              onDelete: () => _deleteProduct(filtered[index]),
             ),
           ),
         );

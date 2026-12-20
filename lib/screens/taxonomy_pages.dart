@@ -22,7 +22,6 @@ class _TaxonomyItem {
 
 class _TaxonomyScaffold extends StatelessWidget {
   const _TaxonomyScaffold({
-    required this.title,
     required this.subtitle,
     required this.addLabel,
     required this.emptyIcon,
@@ -31,7 +30,6 @@ class _TaxonomyScaffold extends StatelessWidget {
     required this.onAdd,
   });
 
-  final String title;
   final String subtitle;
   final String addLabel;
   final IconData emptyIcon;
@@ -42,82 +40,62 @@ class _TaxonomyScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1040),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PageHeading(
-                title: title,
-                subtitle: subtitle,
-                actions: [
-                  FilledButton.icon(
-                    onPressed: onAdd,
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(addLabel),
+    return RecordsPanel(
+      maxWidth: 1040,
+      header: [
+        PageHeading(
+          subtitle: subtitle,
+          actions: [
+            FilledButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(addLabel),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+      ],
+      body: RecordList(
+        count: items.length,
+        empty: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: EmptyHint(
+            icon: emptyIcon,
+            title: 'Nothing here yet',
+            message: emptyMessage,
+          ),
+        ),
+        builder: (context, index) => Column(
+          children: [
+            ListTile(
+              title: Text(
+                items[index].title,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: items[index].subtitle.isEmpty
+                  ? null
+                  : Text(items[index].subtitle),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Edit',
+                    onPressed: items[index].onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'Delete',
+                    onPressed: items[index].onDelete,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: scheme.error,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              if (items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: EmptyHint(
-                    icon: emptyIcon,
-                    title: 'Nothing here yet',
-                    message: emptyMessage,
-                  ),
-                )
-              else
-                Card(
-                  elevation: 0,
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (var index = 0; index < items.length; index++)
-                        Column(
-                          children: [
-                            ListTile(
-                              title: Text(
-                                items[index].title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: items[index].subtitle.isEmpty
-                                  ? null
-                                  : Text(items[index].subtitle),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Edit',
-                                    onPressed: items[index].onEdit,
-                                    icon: const Icon(Icons.edit_outlined),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Delete',
-                                    onPressed: items[index].onDelete,
-                                    icon: Icon(
-                                      Icons.delete_outline_rounded,
-                                      color: scheme.error,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (index < items.length - 1)
-                              const Divider(height: 1),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+            ),
+            if (index < items.length - 1) const Divider(height: 1),
+          ],
         ),
       ),
     );
@@ -159,10 +137,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
   Future<void> _edit([ProductCategory? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => _CategoryDialog(
-        service: widget.service,
-        existing: existing,
-      ),
+      builder: (context) =>
+          _CategoryDialog(service: widget.service, existing: existing),
     );
     if (saved == true) {
       widget.onDataChanged();
@@ -202,7 +178,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
         if (!snapshot.hasData) return const LoadingView();
         final items = snapshot.data!;
         return _TaxonomyScaffold(
-          title: 'Categories',
           subtitle: '${items.length} product categories',
           addLabel: 'Add category',
           emptyIcon: Icons.category_outlined,
@@ -361,10 +336,8 @@ class _BrandsPageState extends State<BrandsPage> {
   Future<void> _edit([ProductBrand? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => _BrandDialog(
-        service: widget.service,
-        existing: existing,
-      ),
+      builder: (context) =>
+          _BrandDialog(service: widget.service, existing: existing),
     );
     if (saved == true) {
       widget.onDataChanged();
@@ -404,7 +377,6 @@ class _BrandsPageState extends State<BrandsPage> {
         if (!snapshot.hasData) return const LoadingView();
         final items = snapshot.data!;
         return _TaxonomyScaffold(
-          title: 'Brands',
           subtitle: '${items.length} product brands',
           addLabel: 'Add brand',
           emptyIcon: Icons.sell_outlined,
@@ -414,11 +386,11 @@ class _BrandsPageState extends State<BrandsPage> {
             for (final item in items)
               _TaxonomyItem(
                 id: item.id,
-                title: item.name,
+                title: 'Brand name · ${item.name}',
                 subtitle: [
-                  if (item.company.isNotEmpty) item.company,
-                  if (item.note.isNotEmpty) item.note,
-                ].join(' · '),
+                  'Company name · ${item.company.isEmpty ? '—' : item.company}',
+                  if (item.note.isNotEmpty) 'Note · ${item.note}',
+                ].join('\n'),
                 onEdit: () => _edit(item),
                 onDelete: () => _delete(item),
               ),
@@ -578,10 +550,8 @@ class _SuppliersPageState extends State<SuppliersPage> {
   Future<void> _edit([ProductSupplier? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) => _SupplierDialog(
-        service: widget.service,
-        existing: existing,
-      ),
+      builder: (context) =>
+          _SupplierDialog(service: widget.service, existing: existing),
     );
     if (saved == true) {
       widget.onDataChanged();
@@ -621,7 +591,6 @@ class _SuppliersPageState extends State<SuppliersPage> {
         if (!snapshot.hasData) return const LoadingView();
         final items = snapshot.data!;
         return _TaxonomyScaffold(
-          title: 'Suppliers',
           subtitle: '${items.length} suppliers',
           addLabel: 'Add supplier',
           emptyIcon: Icons.local_shipping_outlined,

@@ -6,21 +6,29 @@ import 'file_json_storage.dart';
 import 'json_pos_repository.dart';
 
 Future<BackupService?> openBackups(JsonPosRepository repository) async {
-  if (!Platform.isLinux) return null;
+  final base = await posDataDirectory();
+  final directory = '$base/json_backup';
   return BackupService(
     repository,
-    LocalBackupFiles(),
-    FileJsonStorage(File('${await posDataDirectory()}/backup_schedule.json')),
+    LocalBackupFiles(
+      directory: directory,
+      legacyDirectory: Platform.isLinux ? legacyBackupDirectory : null,
+    ),
+    FileJsonStorage(File('$base/backup_schedule.json')),
+    location: directory,
   );
 }
 
 class LocalBackupFiles implements BackupFiles {
-  LocalBackupFiles({String directory = backupDirectory})
-    : _dir = Directory(directory);
+  LocalBackupFiles({required String directory, String? legacyDirectory})
+    : _dir = Directory(directory),
+      _legacy = legacyDirectory == null ? null : Directory(legacyDirectory);
+
+  final Directory? _legacy;
   final Directory _dir;
 
   Future<void> _prepare() async {
-    await _dir.create();
+    await _dir.create(recursive: true);
     if (await FileSystemEntity.type(_dir.path, followLinks: false) !=
         FileSystemEntityType.directory) {
       throw const FileSystemException('Invalid backup folder');
@@ -30,13 +38,22 @@ class LocalBackupFiles implements BackupFiles {
   @override
   Future<List<String>> list() async {
     await _prepare();
-    final names = <String>[];
-    await for (final file in _dir.list(followLinks: false)) {
-      if (file is File && file.path.toLowerCase().endsWith('.json')) {
-        names.add(file.uri.pathSegments.last);
+    final names = <String>{};
+    final legacy = _legacy;
+    final folders = [_dir];
+    if (legacy != null &&
+        await FileSystemEntity.type(legacy.path, followLinks: false) ==
+            FileSystemEntityType.directory) {
+      folders.add(legacy);
+    }
+    for (final folder in folders) {
+      await for (final file in folder.list(followLinks: false)) {
+        if (file is File && file.path.toLowerCase().endsWith('.json')) {
+          names.add(file.uri.pathSegments.last);
+        }
       }
     }
-    return names..sort((a, b) => b.compareTo(a));
+    return names.toList()..sort((a, b) => b.compareTo(a));
   }
 
   @override
@@ -45,7 +62,14 @@ class LocalBackupFiles implements BackupFiles {
     if (name.contains('/') || !name.toLowerCase().endsWith('.json')) {
       throw const FormatException('Choose a JSON file from the backup folder.');
     }
-    final file = File('${_dir.path}/$name');
+    var file = File('${_dir.path}/$name');
+    final legacy = _legacy;
+    if (legacy != null &&
+        !await file.exists() &&
+        await FileSystemEntity.type(legacy.path, followLinks: false) ==
+            FileSystemEntityType.directory) {
+      file = File('${legacy.path}/$name');
+    }
     if (await FileSystemEntity.type(file.path, followLinks: false) !=
         FileSystemEntityType.file) {
       throw const FileSystemException('Backup file is missing or invalid');
@@ -66,10 +90,12 @@ class LocalBackupFiles implements BackupFiles {
     final path = '${_dir.path}/$name';
     final temporary = await File('$path.tmp').create(exclusive: true);
     try {
-      // Protect account data even when /tmp has a permissive umask.
-      final permissions = await Process.run('chmod', ['600', temporary.path]);
-      if (permissions.exitCode != 0) {
-        throw const FileSystemException('Cannot protect the backup file');
+      // Backups include user accounts and password hashes.
+      if (Platform.isLinux) {
+        final permissions = await Process.run('chmod', ['600', temporary.path]);
+        if (permissions.exitCode != 0) {
+          throw const FileSystemException('Cannot protect the backup file');
+        }
       }
       await temporary.writeAsString(json, flush: true);
       await temporary.rename(path);

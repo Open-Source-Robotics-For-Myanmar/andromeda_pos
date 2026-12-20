@@ -7,6 +7,8 @@ import '../data/pos_service.dart';
 import '../data/product_media.dart';
 import '../navigation.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/store_logo.dart';
+import '../widgets/kiosk_header.dart';
 import 'cashier_page.dart';
 import 'dashboard_page.dart';
 import 'expenses_page.dart';
@@ -47,17 +49,28 @@ class _HomePageState extends State<HomePage> {
   late LocalUser _user = widget.user;
   PosSection _section = PosSection.dashboard;
   int _revision = 0;
+  StockFilter _filter = StockFilter.all;
+  late Future<String> _message = _loadMessage();
+
+  Future<String> _loadMessage() async => (await _service.setting()).marquee;
 
   List<PosSection> get _visibleSections => PosSection.values
       .where((section) => !section.adminOnly || _user.isAdmin)
       .toList(growable: false);
 
-  void _select(PosSection section) {
-    setState(() => _section = section);
+  void _select(PosSection section, {StockFilter filter = StockFilter.all}) {
+    setState(() {
+      _section = section;
+      _filter = filter;
+    });
   }
 
   void _onDataChanged() {
-    setState(() => _revision++);
+    if (!mounted) return;
+    setState(() {
+      _revision++;
+      if (_section == PosSection.settings) _message = _loadMessage();
+    });
   }
 
   Future<void> _refreshSessionUser() async {
@@ -75,7 +88,9 @@ class _HomePageState extends State<HomePage> {
         widget.onSignOut();
         return;
       }
-      if (current.name != _user.name) {
+      if (current.name != _user.name ||
+          current.role != _user.role ||
+          current.email != _user.email) {
         setState(() {
           _user = current!;
           _service = PosService(
@@ -114,6 +129,7 @@ class _HomePageState extends State<HomePage> {
       ),
       PosSection.products => ProductsPage(
         key: const ValueKey('section-products'),
+        initialFilter: _filter,
         service: _service,
         onDataChanged: _onDataChanged,
       ),
@@ -165,10 +181,19 @@ class _HomePageState extends State<HomePage> {
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 960 && size.height >= 760;
     final sections = _visibleSections;
-    if (!sections.contains(_section) && !_section.adminOnly) {
+    if (!sections.contains(_section)) {
       _section = PosSection.dashboard;
     }
-    final scheme = Theme.of(context).colorScheme;
+    final message = FutureBuilder<String>(
+      future: _message,
+      builder: (_, snapshot) {
+        final text = snapshot.data ?? '';
+        return text.isEmpty
+            ? const SizedBox.shrink()
+            : HeaderMessage(text, key: ValueKey(text));
+      },
+    );
+    final narrow = size.width < 650;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -181,20 +206,38 @@ class _HomePageState extends State<HomePage> {
                   icon: const Icon(Icons.menu_rounded),
                 ),
               ),
+        titleSpacing: 8,
         title: Row(
           children: [
-            if (wide) ...[
-              Icon(Icons.point_of_sale_rounded, color: scheme.primary),
+            if (size.width >= 450) ...[
+              const StoreLogo(width: 52),
               const SizedBox(width: 10),
             ],
-            Flexible(
-              child: Text(
-                _section.label,
-                overflow: TextOverflow.ellipsis,
+            if (narrow)
+              Expanded(
+                child: Text(_section.label, overflow: TextOverflow.ellipsis),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: size.width * .24),
+                child: Text(_section.label, overflow: TextOverflow.ellipsis),
               ),
-            ),
+            if (!narrow) ...[
+              const SizedBox(width: 16),
+              Expanded(child: message),
+            ],
           ],
         ),
+        bottom: narrow
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(26),
+                child: SizedBox(
+                  height: 26,
+                  width: double.infinity,
+                  child: message,
+                ),
+              )
+            : null,
         actions: [
           if (wide)
             Padding(
@@ -207,10 +250,24 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           const SizedBox(width: 10),
-          Text(
-            _user.name,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+          if (!narrow) ...[
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: size.width * 0.14),
+              child: Text(
+                _user.name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
+          const KioskClock(),
+          if (size.width >= 840 && !wide)
+            IconButton(
+              tooltip: 'Settings',
+              onPressed: () => _select(PosSection.settings),
+              icon: const Icon(Icons.settings_outlined),
+            ),
           const SizedBox(width: 4),
           IconButton(
             tooltip: 'Sign out',
@@ -283,15 +340,11 @@ class _HomePageState extends State<HomePage> {
                     scrollable: true,
                     extended: size.width >= 1220,
                     selectedIndex: sections.indexOf(_section),
-                    onDestinationSelected: (index) =>
-                        _select(sections[index]),
+                    onDestinationSelected: (index) => _select(sections[index]),
                     labelType: size.width >= 1220
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.all,
-                    leading: const Padding(
-                      padding: EdgeInsets.only(top: 12, bottom: 8),
-                      child: Icon(Icons.point_of_sale_rounded),
-                    ),
+
                     destinations: [
                       for (final section in sections)
                         NavigationRailDestination(

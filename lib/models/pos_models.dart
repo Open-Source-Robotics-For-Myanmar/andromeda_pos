@@ -437,7 +437,6 @@ class AppSetting {
   const AppSetting({
     this.id = 'app_settings',
     this.name = 'Andromeda POS',
-    this.logo = '',
     this.phone = '',
     this.address = '',
     this.marquee = 'Welcome to Andromeda POS',
@@ -446,7 +445,6 @@ class AppSetting {
 
   final String id;
   final String name;
-  final String logo;
   final String phone;
   final String address;
   final String marquee;
@@ -455,7 +453,6 @@ class AppSetting {
   factory AppSetting.fromDocument(PosDocument document) => AppSetting(
     id: posString(document['_id'], 'app_settings'),
     name: posString(document['name'], 'Andromeda POS'),
-    logo: posString(document['logo']),
     phone: posString(document['phone']),
     address: posString(document['address']),
     marquee: posString(document['marquee'], 'Welcome to Andromeda POS'),
@@ -467,7 +464,6 @@ class AppSetting {
   PosDocument toDocument() => {
     '_id': id,
     'name': name,
-    'logo': logo,
     'phone': phone,
     'address': address,
     'marquee': marquee,

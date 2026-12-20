@@ -82,27 +82,47 @@ Enter, drag/clamp, minimize/restore, focus retention, and 1024x600 layout).
 
 ## Device settings and database backups
 
-The owner can turn **Settings → On-screen keyboard** off when using a
+Use an email address or username to sign in. Usernames ignore case and
+default to the account name. If older accounts share a name, sign in by email
+and assign distinct usernames under **Users**.
+
+The kiosk header shows local device time and the message from **Settings →
+Store profile → Header scrolling message**. Owners can leave it blank to
+hide the message. Flutter draws the planet logo in `lib/widgets/store_logo.dart` using
+the original `00_setup_dwin_lcd_device/logo.png` as the design reference.
+Tap a dashboard total to open its records. The two stock alerts open Products
+with the corresponding filter selected.
+
+Staff and owners can change their own password, create backups, and schedule
+daily backups. Only owners can edit the store profile, manage accounts,
+download browser backups and restore a database.
+
+Anyone signed in can turn **Settings → On-screen keyboard** off when using a
 physical keyboard. This also affects sign-in and persists across restarts.
 The saved keyboard language, size and position stay intact.
 
-Linux and flutter-elinux include **Settings → Database backups**.
+Open **Settings → Database backups**. On the 1024×600 terminal use the gear
+beside the clock. Backup files contain sensitive account and sales data.
 
-- **Back up now** writes the full POS JSON database to `/tmp/json_backup/`.
+- On Linux and Android, **Back up now** writes a JSON snapshot to the
+  `json_backup/` folder next to the live database.
   A filename such as `pos_2026-12-19_18-00-00.000-a41f32dd.json` uses
   device-local time. Each file includes accounts and their password hashes.
-  Only the app's OS user has read/write access to newly created backups.
+  New Linux files have mode 0600.
+- On web, the latest seven snapshots are kept in browser storage for the
+  current origin, subject to browser quota. Use **Download latest** for an
+  external JSON copy. Clearing site data removes local backups and the schedule.
 - Enable **Daily backup** and select a local time. To reschedule, choose
   **Change time**. The scheduler runs while the app is open, including the
   sign-in screen. One overdue backup runs at the next launch. The schedule
-  lives in `backup_schedule.json` beside the live database.
-- **Restore database** lists JSON files directly under `/tmp/json_backup/`.
+  lives in `backup_schedule.json` beside the live database on native devices.
+- **Restore database** lists local snapshots. Linux also reads existing
+  backups from `/tmp/json_backup/`.
   Select a trusted file and confirm replacement. The app checks the database
   structure and owner account and saves a separate copy of the current
   database before replacing it. Sign in with credentials from the restored
   database. Device preferences and the schedule are unchanged.
-- **Temporary storage can be cleared on reboot.** Copy important backups to
-  persistent storage. The database includes Gallery references only. Keep a
+- Copy important backups to another device. The database includes Gallery references only. Keep a
   separate copy of the `gallery/` directory for migration or disaster recovery.
 
 ## Local JSON database
@@ -137,7 +157,7 @@ Run the toolbox container from this directory so this POS project is mounted at
 `/workspace` (rather than using the toolbox's unrelated sample app):
 
 ```bash
-cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+cd /home/mr_robot/Desktop/Git2/andromeda_pos
 /home/mr_robot/Desktop/Git2/android_app_builder/scripts/00_start_container flutter pub get
 /home/mr_robot/Desktop/Git2/android_app_builder/scripts/00_start_container flutter create --platforms=web --project-name=andromeda_pos .
 /home/mr_robot/Desktop/Git2/android_app_builder/scripts/00_start_container flutter pub get
@@ -187,7 +207,7 @@ DRM/GBM rendering, no desktop environment, Wayland, or X11).
 1. Prepare the SDKs and the target sysroot:
 
    ```bash
-   cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+   cd /home/mr_robot/Desktop/Git2/andromeda_pos
    ./00_setup_dwin_lcd_device/prepare_sdks.sh
    ```
 
@@ -223,7 +243,7 @@ DRM/GBM rendering, no desktop environment, Wayland, or X11).
    The DMG rootfs is Debian 11 Bullseye and already contains the GCC 10 C++
    headers, crt objects, and libraries (`g++-10`, `libstdc++-10-dev`,
    `libgcc-10-dev`), so no separate `cross-sysroot` is required. The same
-   command can be run inside `romrobotics/flutter_elinux_builder:ubuntu22` with
+   command can be run inside `romrobotics/flutter_app_builder:arm64` with
    `.sysroot/target` mounted at `/opt/target-sysroot:ro` (see the
    [Docker build guide](01_use_dockerimages_to_build_flutterapp/02_build_flutter_arm64_project_using_dockerimage.md)).
 

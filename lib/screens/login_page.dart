@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/store_logo.dart';
 import '../auth/local_auth_service.dart';
 
 class LoginPage extends StatefulWidget {
@@ -153,19 +154,7 @@ class _LoginPageState extends State<LoginPage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: colors.primary,
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: const Icon(
-            Icons.storefront_rounded,
-            color: Colors.white,
-            size: 26,
-          ),
-        ),
+        const StoreLogo(),
         const SizedBox(width: 13),
         Flexible(
           child: Column(
@@ -216,17 +205,17 @@ class _LoginPageState extends State<LoginPage> {
               TextFormField(
                 key: const Key('email'),
                 controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.username],
                 decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                  labelText: 'Email or username',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
                 ),
                 validator: (value) {
                   final email = value?.trim() ?? '';
-                  if (email.isEmpty || !email.contains('@')) {
-                    return 'Enter a valid email address';
+                  if (email.isEmpty) {
+                    return 'Enter your email or username';
                   }
                   return null;
                 },

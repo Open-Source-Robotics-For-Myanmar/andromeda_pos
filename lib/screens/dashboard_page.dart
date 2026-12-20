@@ -19,7 +19,7 @@ class DashboardPage extends StatefulWidget {
   final PosService service;
   final LocalUser user;
   final int revision;
-  final ValueChanged<PosSection> onNavigate;
+  final void Function(PosSection, {StockFilter filter}) onNavigate;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -100,162 +100,166 @@ class _DashboardPageState extends State<DashboardPage> {
             .where((expense) => isSameMonth(expense.createdAt, now))
             .fold<double>(0, (sum, expense) => sum + expense.amount);
         final recentSales = data.sales.take(5).toList();
-        final alertProducts = data.products
-            .where((p) => p.totalStock <= 10)
-            .toList()
-          ..sort((a, b) => a.totalStock.compareTo(b.totalStock));
+        final alertProducts =
+            data.products.where((p) => p.totalStock <= 10).toList()
+              ..sort((a, b) => a.totalStock.compareTo(b.totalStock));
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1240),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageHeading(
-                    title: 'Good day, ${widget.user.name}',
-                    subtitle:
-                        '${data.setting.name} · ${formatDate(now)} · '
-                        'Local-first POS is running offline.',
-                    actions: [
-                      FilledButton.icon(
-                        onPressed: () =>
-                            widget.onNavigate(PosSection.cashier),
-                        icon: const Icon(Icons.point_of_sale_rounded),
-                        label: const Text('Open Point of Sale'),
+        return RecordsPanel(
+          maxWidth: 1240,
+          header: [
+            PageHeading(
+              title: 'Good day, ${widget.user.name}',
+              subtitle:
+                  '${data.setting.name} · ${formatDate(now)} · '
+                  'Local-first POS is running offline.',
+              actions: [
+                FilledButton.icon(
+                  onPressed: () => widget.onNavigate(PosSection.cashier),
+                  icon: const Icon(Icons.point_of_sale_rounded),
+                  label: const Text('Open Point of Sale'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+          ],
+          body: ListView(
+            children: [
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: 6,
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 280,
+                  mainAxisExtent: 112,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
+                ),
+                itemBuilder: (context, index) {
+                  final scheme = Theme.of(context).colorScheme;
+                  return switch (index) {
+                    0 => MetricCard(
+                      onTap: () => widget.onNavigate(PosSection.sales),
+                      label: "Today's sales",
+                      value: formatCurrency(todayTotal),
+                      helper: '${todaySales.length} vouchers today',
+                      icon: Icons.trending_up_rounded,
+                    ),
+                    1 => MetricCard(
+                      onTap: () => widget.onNavigate(PosSection.products),
+                      label: 'Products',
+                      value: '${data.products.length}',
+                      helper: 'Active catalogue items',
+                      icon: Icons.inventory_2_outlined,
+                      color: scheme.tertiary,
+                    ),
+                    2 => MetricCard(
+                      onTap: () => widget.onNavigate(
+                        PosSection.products,
+                        filter: StockFilter.low,
+                      ),
+                      label: 'Low stock',
+                      value: '$lowStock',
+                      helper: '10 or fewer units left',
+                      icon: Icons.warning_amber_rounded,
+                      color: Colors.orange.shade700,
+                    ),
+                    3 => MetricCard(
+                      onTap: () => widget.onNavigate(
+                        PosSection.products,
+                        filter: StockFilter.out,
+                      ),
+                      label: 'Out of stock',
+                      value: '$outOfStock',
+                      helper: 'Restock needed',
+                      icon: Icons.error_outline_rounded,
+                      color: scheme.error,
+                    ),
+                    4 => MetricCard(
+                      onTap: () => widget.onNavigate(PosSection.suppliers),
+                      label: 'Suppliers',
+                      value: '${data.suppliers.length}',
+                      helper: 'Available vendors',
+                      icon: Icons.local_shipping_outlined,
+                      color: Colors.blue.shade700,
+                    ),
+                    _ => MetricCard(
+                      onTap: () => widget.onNavigate(PosSection.expenses),
+                      label: 'Expenses this month',
+                      value: formatCurrency(monthExpenses),
+                      helper: '${data.expenses.length} total records',
+                      icon: Icons.payments_outlined,
+                      color: Colors.purple.shade600,
+                    ),
+                  };
+                },
+              ),
+              const SizedBox(height: 22),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 880;
+                  final recent = _RecentSalesCard(
+                    sales: recentSales,
+                    onViewAll: () => widget.onNavigate(PosSection.sales),
+                  );
+                  final alerts = _StockAlertCard(
+                    products: alertProducts,
+                    onViewProducts: () =>
+                        widget.onNavigate(PosSection.products),
+                  );
+                  if (wide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: recent),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 2, child: alerts),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [recent, const SizedBox(height: 16), alerts],
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              Card(
+                elevation: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onNavigate(PosSection.products),
+                        icon: const Icon(Icons.inventory_2_outlined),
+                        label: const Text('Manage products'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onNavigate(PosSection.sales),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: const Text('View sales'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onNavigate(PosSection.expenses),
+                        icon: const Icon(Icons.payments_outlined),
+                        label: const Text('Record expense'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onNavigate(PosSection.settings),
+                        icon: const Icon(Icons.settings_outlined),
+                        label: Text(
+                          widget.user.isAdmin
+                              ? 'Store settings'
+                              : 'My settings',
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 22),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: 6,
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 280,
-                          mainAxisExtent: 112,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 14,
-                        ),
-                    itemBuilder: (context, index) {
-                      final scheme = Theme.of(context).colorScheme;
-                      return switch (index) {
-                        0 => MetricCard(
-                          label: "Today's sales",
-                          value: formatCurrency(todayTotal),
-                          helper: '${todaySales.length} vouchers today',
-                          icon: Icons.trending_up_rounded,
-                        ),
-                        1 => MetricCard(
-                          label: 'Products',
-                          value: '${data.products.length}',
-                          helper: 'Active catalogue items',
-                          icon: Icons.inventory_2_outlined,
-                          color: scheme.tertiary,
-                        ),
-                        2 => MetricCard(
-                          label: 'Low stock',
-                          value: '$lowStock',
-                          helper: '10 or fewer units left',
-                          icon: Icons.warning_amber_rounded,
-                          color: Colors.orange.shade700,
-                        ),
-                        3 => MetricCard(
-                          label: 'Out of stock',
-                          value: '$outOfStock',
-                          helper: 'Restock needed',
-                          icon: Icons.error_outline_rounded,
-                          color: scheme.error,
-                        ),
-                        4 => MetricCard(
-                          label: 'Suppliers',
-                          value: '${data.suppliers.length}',
-                          helper: 'Available vendors',
-                          icon: Icons.local_shipping_outlined,
-                          color: Colors.blue.shade700,
-                        ),
-                        _ => MetricCard(
-                          label: 'Expenses this month',
-                          value: formatCurrency(monthExpenses),
-                          helper: '${data.expenses.length} total records',
-                          icon: Icons.payments_outlined,
-                          color: Colors.purple.shade600,
-                        ),
-                      };
-                    },
-                  ),
-                  const SizedBox(height: 22),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 880;
-                      final recent = _RecentSalesCard(
-                        sales: recentSales,
-                        onViewAll: () => widget.onNavigate(PosSection.sales),
-                      );
-                      final alerts = _StockAlertCard(
-                        products: alertProducts,
-                        onViewProducts: () =>
-                            widget.onNavigate(PosSection.products),
-                      );
-                      if (wide) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 3, child: recent),
-                            const SizedBox(width: 16),
-                            Expanded(flex: 2, child: alerts),
-                          ],
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [recent, const SizedBox(height: 16), alerts],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    elevation: 0,
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                widget.onNavigate(PosSection.products),
-                            icon: const Icon(Icons.inventory_2_outlined),
-                            label: const Text('Manage products'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                widget.onNavigate(PosSection.sales),
-                            icon: const Icon(Icons.receipt_long_outlined),
-                            label: const Text('View sales'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                widget.onNavigate(PosSection.expenses),
-                            icon: const Icon(Icons.payments_outlined),
-                            label: const Text('Record expense'),
-                          ),
-                          if (widget.user.isAdmin)
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  widget.onNavigate(PosSection.settings),
-                              icon: const Icon(Icons.settings_outlined),
-                              label: const Text('Store settings'),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         );
       },
@@ -286,10 +290,7 @@ class _RecentSalesCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                TextButton(
-                  onPressed: onViewAll,
-                  child: const Text('View all'),
-                ),
+                TextButton(onPressed: onViewAll, child: const Text('View all')),
               ],
             ),
             const SizedBox(height: 8),
@@ -322,9 +323,8 @@ class _RecentSalesCard extends StatelessWidget {
                   ),
                   trailing: Text(
                     formatCurrency(sale.netTotal),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -336,10 +336,7 @@ class _RecentSalesCard extends StatelessWidget {
 }
 
 class _StockAlertCard extends StatelessWidget {
-  const _StockAlertCard({
-    required this.products,
-    required this.onViewProducts,
-  });
+  const _StockAlertCard({required this.products, required this.onViewProducts});
 
   final List<Product> products;
   final VoidCallback onViewProducts;
@@ -379,25 +376,26 @@ class _StockAlertCard extends StatelessWidget {
                 ),
               )
             else
-              ...products.take(6).map(
-                (product) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(product.name),
-                  subtitle: Text(
-                    product.totalStock == 0
-                        ? 'Out of stock'
-                        : 'Low stock · ${product.totalStock} ${product.unit}',
+              ...products
+                  .take(6)
+                  .map(
+                    (product) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(product.name),
+                      subtitle: Text(
+                        product.totalStock == 0
+                            ? 'Out of stock'
+                            : 'Low stock · ${product.totalStock} ${product.unit}',
+                      ),
+                      trailing: InfoPill(
+                        label: '${product.totalStock} ${product.unit}',
+                        color: product.isOutOfStock
+                            ? scheme.error
+                            : Colors.orange.shade700,
+                      ),
+                    ),
                   ),
-                  trailing: InfoPill(
-                    label:
-                        '${product.totalStock} ${product.unit}',
-                    color: product.isOutOfStock
-                        ? scheme.error
-                        : Colors.orange.shade700,
-                  ),
-                ),
-              ),
           ],
         ),
       ),

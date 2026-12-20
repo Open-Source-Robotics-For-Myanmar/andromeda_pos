@@ -18,7 +18,7 @@ Debian device ဆီ တိုက်ရိုက် deploy လုပ်ပြီ
 ## 0. ADB connection နဲ့ root shell စစ်ဆေးခြင်း
 
 ```bash
-cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+cd /home/mr_robot/Desktop/Git2/andromeda_pos
 
 export ANDROID_SERIAL=192.168.1.10:5555
 adb disconnect "$ANDROID_SERIAL" 2>/dev/null || true
@@ -57,7 +57,7 @@ Bundle မရှိသေးရင် `flutter_app/README.md` ရဲ့ **flutte
 အရင်ပြင်ထားဖို့ လိုပါတယ်။)
 
 ```bash
-cd /home/mr_robot/Desktop/Git2/embedded_devices/flutter_app
+cd /home/mr_robot/Desktop/Git2/andromeda_pos
 export PATH="$PWD/00_setup_dwin_lcd_device/.sdk/flutter-elinux/bin:$PATH"
 TARGET_SYSROOT="$PWD/00_setup_dwin_lcd_device/.sysroot/target"
 
@@ -99,14 +99,14 @@ Webcam ကို နောက်မှတပ်ရင် **Retry** နှိပ�
 
 - **On-screen keyboard** ပိတ်ထားရင် Login မှာပါ keyboard မပေါ်တော့လို့
   physical keyboard ချိတ်ပြီးမှ ပိတ်သုံးပါ။
-- **Back up now** နှိပ်ရင် `/tmp/json_backup/` ထဲမှာ ရက်စွဲ၊ အချိန်ပါတဲ့ JSON ဖိုင်
+- **Back up now** နှိပ်ရင် `/userdata/andromeda_pos/json_backup/` ထဲမှာ ရက်စွဲ၊ အချိန်ပါတဲ့ JSON ဖိုင်
   သိမ်းပေးပါတယ်။ Service user က ဒီ folder မှာ ဖတ်၊ ရေးခွင့် ရှိရပါမယ်။
 - **Daily backup** ကိုဖွင့်ပြီး စက်ရဲ့ဒေသစံတော်ချိန်အတိုင်း နာရီ၊ မိနစ်ရွေးပါ။
   App ပိတ်ထားချိန်မှာ လွတ်သွားရင် ပြန်ဖွင့်တဲ့အခါ တစ်ကြိမ်ယူပေးပါတယ်။
-- **Restore database** မှာ ဒီ folder ထဲက JSON ရွေးပြီး အတည်ပြုပါ။
+- Owner ရဲ့ **Restore database** မှာ ဒီ folder ထဲက JSON ရွေးပြီး အတည်ပြုပါ။
   လက်ရှိ database ကိုလည်း backup တစ်ခု အရင်သိမ်းပါတယ်။
   ပြန်တင်ပြီးရင် backup ထဲက account နဲ့ ပြန်ဝင်ပါ။
-- **စက်ပြန်ဖွင့်ရင် /tmp ထဲကဖိုင်တွေ ပျောက်နိုင်ပါတယ်။** အရေးကြီးတဲ့ JSON နဲ့
+- **အရင် version ရဲ့ /tmp/json_backup/ ဖိုင်တွေက စက်ပြန်ဖွင့်ရင် ပျောက်နိုင်ပါတယ်။** အရေးကြီးတဲ့ JSON နဲ့
   `/userdata/andromeda_pos/gallery/` ပုံတွေကို သီးခြားကူးထားပါ။
 
 ## 2. Device ပေါ်ကို bundle push လုပ်ခြင်း

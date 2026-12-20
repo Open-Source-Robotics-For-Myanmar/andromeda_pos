@@ -12,6 +12,7 @@ class LocalUser {
     required this.name,
     required this.email,
     required this.role,
+    this.username = '',
     this.phone = '',
     this.active = true,
   });
@@ -20,6 +21,7 @@ class LocalUser {
   final String name;
   final String email;
   final String role;
+  final String username;
   final String phone;
   final bool active;
 
@@ -38,6 +40,7 @@ class LocalAuthException implements Exception {
 class LocalAuthService {
   LocalAuthService(this._repository);
 
+  static const invalidCredentials = 'Invalid email, username or password.';
   static const _iterations = 50000;
   static const _hashBytes = 32;
 
@@ -57,8 +60,34 @@ class LocalAuthService {
     return users;
   }
 
+  static String _username(PosDocument user) {
+    final value = user['username'];
+    return value is String && value.trim().isNotEmpty
+        ? value.trim()
+        : (user['name'] as String).trim();
+  }
+
+  String _checkUsername(
+    String? username,
+    String name,
+    Iterable<PosDocument> others,
+  ) {
+    final value = username?.trim() ?? '';
+    final login = value.isEmpty ? name.trim() : value;
+    if (login.contains('@')) {
+      throw const LocalAuthException('Choose a username without @.');
+    }
+    if (others.any(
+      (user) => _username(user).toLowerCase() == login.toLowerCase(),
+    )) {
+      throw const LocalAuthException('That username is already taken.');
+    }
+    return login;
+  }
+
   Future<LocalUser> createFirstAdmin({
     required String name,
+    String? username,
     required String email,
     required String password,
   }) async {
@@ -82,6 +111,7 @@ class LocalAuthService {
     final document = <String, Object?>{
       '_id': newDocumentId(),
       'name': name.trim(),
+      'username': _checkUsername(username, name, const []),
       'email': normalizedEmail,
       'phone': '',
       'role': 'admin',
@@ -103,6 +133,7 @@ class LocalAuthService {
 
   Future<LocalUser> createUser({
     required String name,
+    String? username,
     required String email,
     required String password,
     String role = 'staff',
@@ -130,6 +161,7 @@ class LocalAuthService {
     final document = <String, Object?>{
       '_id': newDocumentId(),
       'name': cleanName,
+      'username': _checkUsername(username, cleanName, existing),
       'email': normalizedEmail,
       'phone': phone.trim(),
       'role': role,
@@ -145,6 +177,7 @@ class LocalAuthService {
   Future<LocalUser> updateUser({
     required String id,
     required String name,
+    String? username,
     required String email,
     required String role,
     String phone = '',
@@ -199,6 +232,11 @@ class LocalAuthService {
       }
     }
 
+    existing['username'] = _checkUsername(
+      username ?? _username(existing),
+      cleanName,
+      documents.where((user) => user['_id'] != id),
+    );
     existing['name'] = cleanName;
     existing['email'] = normalizedEmail;
     existing['phone'] = phone.trim();
@@ -237,18 +275,21 @@ class LocalAuthService {
     required String email,
     required String password,
   }) async {
-    final normalizedEmail = email.trim().toLowerCase();
+    final login = email.trim().toLowerCase();
     final users = await _repository.list('users');
-    PosDocument? match;
-    for (final user in users) {
-      if (user['email'] == normalizedEmail) {
-        match = user;
-        break;
-      }
+    final matches = users.where((user) {
+      final identifier = login.contains('@')
+          ? user['email'] as String
+          : _username(user);
+      return identifier.trim().toLowerCase() == login;
+    }).toList();
+    // Older databases can contain duplicate display names. Email still works.
+    if (login.isEmpty ||
+        matches.length != 1 ||
+        matches.single['active'] == false) {
+      throw const LocalAuthException(invalidCredentials);
     }
-    if (match == null || match['active'] == false) {
-      throw const LocalAuthException('Invalid email or password.');
-    }
+    final match = matches.single;
 
     final passwordData = match['password'];
     if (passwordData is! Map<String, Object?>) {
@@ -265,7 +306,7 @@ class LocalAuthService {
       final expectedHash = base64Decode(hashValue);
       final actualHash = await _deriveHash(password, base64Decode(saltValue));
       if (!_constantTimeEquals(actualHash, expectedHash)) {
-        throw const LocalAuthException('Invalid email or password.');
+        throw const LocalAuthException(invalidCredentials);
       }
     } on FormatException {
       throw const LocalAuthException('This account needs a password reset.');
@@ -315,6 +356,7 @@ class LocalAuthService {
   static LocalUser _toUser(PosDocument document) => LocalUser(
     id: document['_id']! as String,
     name: document['name']! as String,
+    username: _username(document),
     email: document['email']! as String,
     role: document['role']! as String,
     phone: document['phone'] is String ? document['phone']! as String : '',
