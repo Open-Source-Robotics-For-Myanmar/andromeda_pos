@@ -1,0 +1,745 @@
+Package: bc
+Source: bc (1.07.1-2)
+Version: 1.07.1-2+b2
+Architecture: arm64
+Maintainer: Ryan Kavanagh <rak@debian.org>
+Installed-Size: 245
+Depends: libc6 (>= 2.17), libncurses6 (>= 6), libreadline8 (>= 6.0), libtinfo6 (>= 6)
+Filename: ./bc_1.07.1-2+b2_arm64.deb
+Size: 106976
+MD5sum: 0c270f0b48b71fe5729816acf656d836
+SHA1: ef35e0d165d9a1392a36e0b531b7e618d0ba4a45
+SHA256: bc7da8e547ea6407363e3266b7f943ea53ac6433fe18c4da513686ba230a24b8
+Section: math
+Priority: standard
+Multi-Arch: foreign
+Homepage: http://ftp.gnu.org/gnu/bc/
+Description: GNU bc arbitrary precision calculator language
+ GNU bc is an interactive algebraic language with arbitrary precision which
+ follows the POSIX 1003.2 draft standard, with several extensions including
+ multi-character variable names, an `else' statement and full Boolean
+ expressions.  GNU bc does not require the separate GNU dc program.
+
+Package: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 1071
+Depends: cups-client (>= 2.3.3op2-3+deb11u8), cups-common (>= 2.3.3op2-3+deb11u8), cups-core-drivers (>= 2.3.3op2-3+deb11u8), cups-daemon (>= 2.3.3op2-3+deb11u8), cups-filters, cups-ppdc, cups-server-common (>= 2.3.3op2-3+deb11u8), debconf (>= 0.5) | debconf-2.0, ghostscript, libcups2 (= 2.3.3op2-3+deb11u8), poppler-utils, procps, libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libc6 (>= 2.17), libgcc-s1 (>= 3.0), libstdc++6 (>= 5), libusb-1.0-0 (>= 2:1.0.16)
+Recommends: avahi-daemon, colord
+Suggests: cups-bsd, cups-pdf, foomatic-db-compressed-ppds | foomatic-db, smbclient, udev
+Filename: ./cups_2.3.3op2-3+deb11u8_arm64.deb
+Size: 363688
+MD5sum: 81f42d809517cb2dcb5dcff69234fd7d
+SHA1: 06b87e6e29742e66bdba6fb95c403a7f778e1001
+SHA256: 69ad1b008f67cf77036eb0874e10a6425becd1c9bbf53fb1a759357b8121543a
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - PPD/driver support, web interface
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides the parts of CUPS which are needed for using printer
+ drivers.
+
+Package: cups-client
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 458
+Depends: adduser, cups-common (>= 2.3.3op2-3+deb11u8), libcups2 (= 2.3.3op2-3+deb11u8), libc6 (>= 2.17)
+Suggests: cups, cups-bsd, smbclient
+Conflicts: lprng
+Filename: ./cups-client_2.3.3op2-3+deb11u8_arm64.deb
+Size: 236472
+MD5sum: a0d708ea524502480ac58416ec8cf819
+SHA1: 86acf9a50c94a7db6e47ccd9026107935dac1b70
+SHA256: 119f707fdc06de4c7e477f8c8b595a29f6688ca70bafd7620fcedda47a0c6993
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - client programs (SysV)
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides the System V style print client programs.
+
+Package: cups-common
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: all
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 3858
+Filename: ./cups-common_2.3.3op2-3+deb11u8_all.deb
+Size: 314048
+MD5sum: 3329f4d2896880d50818a26c19a6274c
+SHA1: b49c5f5e6dbc3f7b130513cd607442110f42a456
+SHA256: ff8d79b7a5c80fa85a8c803567dc5027e0d40bd80a45d4e2a789319fc9af2160
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - common files
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides common files for CUPS server and client packages.
+
+Package: cups-core-drivers
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 222
+Depends: cups-daemon (>= 2.3.3op2-3+deb11u8), cups-filters-core-drivers, libcups2 (= 2.3.3op2-3+deb11u8), libc6 (>= 2.17)
+Recommends: avahi-daemon
+Breaks: cups-server-common (<< 2.1.0-7~)
+Replaces: cups-server-common (<< 2.1.0-7~)
+Filename: ./cups-core-drivers_2.3.3op2-3+deb11u8_arm64.deb
+Size: 145212
+MD5sum: a1507deddcb892817103def862cd7a80
+SHA1: 2c51f33b738427587aa07465026b5ae0b5ac34a2
+SHA256: 5ac12f71e0d70220a59800681821175bb91967b0a0b408c99602a2c5c046ea4f
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - driverless printing
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides the parts of CUPS which are needed for driverless
+ printing on IPP printers with common data formats.
+
+Package: cups-daemon
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 900
+Pre-Depends: init-system-helpers (>= 1.54~)
+Depends: adduser, bc, libcups2 (= 2.3.3op2-3+deb11u8), lsb-base, procps, ssl-cert, libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libc6 (>= 2.17), libdbus-1-3 (>= 1.9.14), libgssapi-krb5-2 (>= 1.17), libpam0g (>= 0.99.7.1), libpaper1, libsystemd0
+Recommends: avahi-daemon, colord, cups-browsed, ipp-usb
+Suggests: cups, cups-bsd, cups-client (>= 2.3.3op2-3+deb11u8), cups-common (>= 2.3.3op2-3+deb11u8), cups-filters, cups-pdf, cups-ppdc, cups-server-common (>= 2.3.3op2-3+deb11u8), foomatic-db-compressed-ppds | foomatic-db, ghostscript, poppler-utils, smbclient, udev
+Breaks: cups (<< 2.1.0-6~)
+Replaces: cups (<< 2.1.0-6~)
+Filename: ./cups-daemon_2.3.3op2-3+deb11u8_arm64.deb
+Size: 412008
+MD5sum: fbf580ba4d3fce107b0f3abd127f326f
+SHA1: 87c65345e570bfb7a8689049cbe4e8ab4d7bdf67
+SHA256: 759297ce6b3dc3aa886a2c7d0035cd54ffc274b846ab2be2ea98d3ccbb0c28ae
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - daemon
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides the CUPS scheduler/daemon.
+
+Package: cups-filters
+Version: 1.28.7-1+deb11u2
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 1838
+Depends: libc6 (>= 2.29), libcups2 (>= 2.3~b6), libcupsfilters1 (>= 1.22.2), libfontconfig1 (>= 2.12.6), libfontembed1 (>= 1.0.31), libgcc-s1 (>= 3.0), libqpdf28 (>> 10.1~), libstdc++6 (>= 5.2), cups-filters-core-drivers (>= 1.28.7-1+deb11u2), bc, ghostscript, poppler-utils
+Recommends: colord, liblouisutdml-bin | liblouis-bin
+Suggests: foomatic-db-compressed-ppds | foomatic-db, antiword, docx2txt, imagemagick
+Conflicts: foomatic-filters, foomatic-filters-beh, ghostscript-cups
+Replaces: foomatic-filters, foomatic-filters-beh, ghostscript-cups
+Provides: foomatic-filters, foomatic-filters-beh, ghostscript-cups
+Filename: ./cups-filters_1.28.7-1+deb11u2_arm64.deb
+Size: 573692
+MD5sum: f867c8148f151d23d8a2f4590e65321a
+SHA1: 10225e7d6a7db5b91bad8a640747c2d91c2e7a09
+SHA256: 21d709c7413f089095be1a2752d7ffab224482403af0a6c1d7d05ce66c00d873
+Section: net
+Priority: optional
+Homepage: https://wiki.linuxfoundation.org/openprinting/
+Description: OpenPrinting CUPS Filters - Main Package
+ This package provides additional CUPS filters which are not provided
+ by the CUPS project itself. This includes filters for a PDF based
+ printing workflow.
+ .
+ This package contains the filters for printing with drivers/PPDs and
+ for converting non-PDF input files to PDF.
+
+Package: cups-filters-core-drivers
+Source: cups-filters
+Version: 1.28.7-1+deb11u2
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 577
+Depends: libc6 (>= 2.17), libcups2 (>= 2.3~b6), libcupsfilters1 (>= 1.28.0), libgcc-s1 (>= 3.0), liblcms2-2 (>= 2.2+git20110628), libpoppler-cpp0v5 (>= 0.46.0), libqpdf28 (>> 10.1~), libstdc++6 (>= 5.2), zlib1g (>= 1:1.1.4), bc, poppler-utils, cups-ipp-utils
+Breaks: cups-filters (<< 1.13.0)
+Replaces: cups-filters (<< 1.13.0)
+Filename: ./cups-filters-core-drivers_1.28.7-1+deb11u2_arm64.deb
+Size: 202300
+MD5sum: 24812e4300ef99f021770294f0e6b8a7
+SHA1: 513fba641dca6d7ac7b959dbc901491f2d3bcb1a
+SHA256: 5282696a5deba11790f98c104504f98bd260f97d36b0099a6ee1618c080534af
+Section: net
+Priority: optional
+Homepage: https://wiki.linuxfoundation.org/openprinting/
+Description: OpenPrinting CUPS Filters - Driverless printing
+ This package provides additional CUPS filters which are not provided
+ by the CUPS project itself. This includes filters for a PDF based
+ printing workflow.
+ .
+ This package contains only the filters needed for driverless printing of
+ PDF input files on IPP printers with known, common languages (PDF,
+ PostScript, PWG Raster, Apple Raster, PCL).
+
+Package: cups-ipp-utils
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 961
+Depends: libcups2 (= 2.3.3op2-3+deb11u8), libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libc6 (>= 2.17), libpam0g (>= 0.99.7.1)
+Breaks: cups-client (<< 2.0.3-2~)
+Replaces: cups-client (<< 2.0.3-2~)
+Filename: ./cups-ipp-utils_2.3.3op2-3+deb11u8_arm64.deb
+Size: 286632
+MD5sum: 1ef7f218e60d93c356e4c31e2b7e59fd
+SHA1: c027970490c435c8e79e19e25ff62502dc64ab08
+SHA256: 9f06bf7a4a164f789e59c17df7997b104aa483e80011b1964e1718c4f1e8a455
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - IPP developer/admin utilities
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides IPP utilities for developers and system administrators
+
+Package: cups-ppdc
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 586
+Depends: cups-common (>= 2.3.3op2-3+deb11u8), libc6 (>= 2.17), libcups2 (>= 2.3~b6), libgcc-s1 (>= 3.0), libstdc++6 (>= 5)
+Filename: ./cups-ppdc_2.3.3op2-3+deb11u8_arm64.deb
+Size: 201656
+MD5sum: 0c3e350682f6b982de6ce62620ba2561
+SHA1: 5f95f94ef3da91e590ab8feb9c4d93bdd4252415
+SHA256: b347b95ea3a464310693a3954a44c765ed442fda640008eeba3c61f513f93aee
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - PPD manipulation utilities
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides utilities to generate and manipulate PPD files.
+
+Package: cups-server-common
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: all
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 2404
+Filename: ./cups-server-common_2.3.3op2-3+deb11u8_all.deb
+Size: 519864
+MD5sum: 5f3bb90412c05a1c684d4e750a30962d
+SHA1: e862582184f610e83af738a5f2853e9951dc5046
+SHA256: 36128c7d5ba42355201cfbf415273b61d8ca85ff894d739389df0290b3e6c497
+Section: net
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - server common files
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides common files for CUPS server.
+
+Package: fonts-urw-base35
+Version: 20200910-1
+Architecture: all
+Maintainer: Debian Fonts Task Force <debian-fonts@lists.debian.org>
+Installed-Size: 11095
+Suggests: fonts-freefont-otf | fonts-freefont-ttf, fonts-texgyre
+Filename: ./fonts-urw-base35_20200910-1_all.deb
+Size: 6367208
+MD5sum: 3e730a42f4278522fc9bd34dd63ad60c
+SHA1: 16c0580f1ab5d2fbd8796e36d3340beba0020d00
+SHA256: f95a139adb7f1b60626e76d4d45d1b35aad1bc2c2597394c291ef5f84b5dcb43
+Section: fonts
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://github.com/ArtifexSoftware/urw-base35-fonts
+Description: font set metric-compatible with the 35 PostScript Level 2 Base Fonts
+ A commercial-quality set of PostScript Type 1 fonts, metric-compatible
+ with the 35 PostScript Language Level 2 Base Fonts. This package contains
+ outlines in .t1 format and metrics in .afm format of the following fonts:
+ .
+  C059
+  D050000L
+  Nimbus Mono PS
+  Nimbus Roman
+  Nimbus Sans
+  Nimbus Sans Narrow
+  P052
+  Standard Symbols PS
+  URW Bookman
+  URW Gothic
+  Z003
+ .
+ Extensive remakes of these fonts in the OpenType format are available in the
+ GUST TeX Gyre collection in the fonts-texgyre package. The Cyrillic glyphs
+ added to the now obsolete urwcyr fork of these fonts have been merged into
+ the GNU FreeFont collection available in the fonts-freefont-otf or
+ fonts-freefont-ttf packages.
+
+Package: ghostscript
+Version: 9.53.3~dfsg-7+deb11u7
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 227
+Depends: libgs9 (= 9.53.3~dfsg-7+deb11u7), libc6 (>= 2.17)
+Suggests: ghostscript-x
+Provides: postscript-viewer
+Filename: ./ghostscript_9.53.3~dfsg-7+deb11u7_arm64.deb
+Size: 98484
+MD5sum: f98194a591c9dc4bd5cae8cef5bfcf04
+SHA1: 7646d26907f8291f7e1764337f95db3fb74c27c2
+SHA256: 89c33ba0c096e2ff729e7c2cf5580987057a5a152e9270b45d9efe152783c086
+Section: text
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.ghostscript.com/
+Description: interpreter for the PostScript language and for PDF
+ GPL Ghostscript is used for PostScript/PDF preview and printing.
+ Usually as a back-end to a program such as ghostview, it can display
+ PostScript and PDF documents in an X11 environment.
+ .
+ Furthermore, it can render PostScript and PDF files as graphics to be
+ printed on non-PostScript printers. Supported printers include common
+ dot-matrix, inkjet and laser models.
+
+Package: libcups2
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 776
+Depends: libavahi-client3 (>= 0.6.16), libavahi-common3 (>= 0.6.16), libc6 (>= 2.17), libgnutls30 (>= 3.7.0), libgssapi-krb5-2 (>= 1.17), zlib1g (>= 1:1.2.0)
+Suggests: cups-common
+Filename: ./libcups2_2.3.3op2-3+deb11u8_arm64.deb
+Size: 334324
+MD5sum: afb5ca4f240a66a380abfff7ef1e95b9
+SHA1: 9906c71c8868583777c766e8d863d87850a17ac6
+SHA256: 9ae6465458d782394af75217c0d47e6cc2ddb098bb7817b7c2485479f1b8ffda
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - Core library
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides the base shared libraries for CUPS.
+
+Package: libcupsfilters1
+Source: cups-filters
+Version: 1.28.7-1+deb11u2
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 317
+Depends: libc6 (>= 2.29), libcups2 (>= 2.2.2), libdbus-1-3 (>= 1.9.14), libjpeg62-turbo (>= 1.3.1), libpng16-16 (>= 1.6.2-1), libtiff5 (>= 4.0.3)
+Filename: ./libcupsfilters1_1.28.7-1+deb11u2_arm64.deb
+Size: 137072
+MD5sum: cc44ee0284ff0e7f35f3a0b328c7ec4d
+SHA1: 63e53712ad9f518a465a26eac1094147629c07b5
+SHA256: fad988747ced77a99b72de82d28ec5c7576635de1b1bbb2ca54fa54e53b09889
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://wiki.linuxfoundation.org/openprinting/
+Description: OpenPrinting CUPS Filters - Shared library
+ This library contains functions commonly used by the CUPS filters
+ in the OpenPrinting CUPS filters package, currently functions to read
+ several different image formats and to convert bitmaps between different
+ color spaces.
+
+Package: libcupsimage2
+Source: cups
+Version: 2.3.3op2-3+deb11u8
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 145
+Depends: libcups2 (= 2.3.3op2-3+deb11u8), libc6 (>= 2.17)
+Recommends: libcupsfilters1
+Filename: ./libcupsimage2_2.3.3op2-3+deb11u8_arm64.deb
+Size: 124800
+MD5sum: 7a583e1424f8de91f191463fc6b4ed68
+SHA1: cca3fd6b9e699160b4fb9bd5d743562913270325
+SHA256: 5b3addff0b8358461c1b28723fdfe02880e19162fdcbe5a0a2ea8efedc6478fb
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/OpenPrinting/cups/
+Description: Common UNIX Printing System(tm) - Raster image library
+ The Common UNIX Printing System (or CUPS(tm)) is a printing system and
+ general replacement for lpd and the like.  It supports the Internet
+ Printing Protocol (IPP), and has its own filtering driver model for
+ handling various document types.
+ .
+ This package provides the image libraries for handling the CUPS
+ raster format.
+
+Package: libfontembed1
+Source: cups-filters
+Version: 1.28.7-1+deb11u2
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 125
+Depends: libc6 (>= 2.17)
+Filename: ./libfontembed1_1.28.7-1+deb11u2_arm64.deb
+Size: 74688
+MD5sum: ae24d974a57e26ed984bc7ed9fc6a895
+SHA1: c5cdc085f0d9a320d737e507557c9e05c2545122
+SHA256: b4d708bcaf3332fb045a834163a6f57c8d89594069fdeb3e8479cfe08e5c5a17
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://wiki.linuxfoundation.org/openprinting/
+Description: OpenPrinting CUPS Filters - Font Embed Shared library
+ This library contains functions for font embedding in PDF files, commonly
+ used by CUPS filters.
+
+Package: libgs9
+Source: ghostscript
+Version: 9.53.3~dfsg-7+deb11u7
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 16159
+Depends: libgs9-common (= 9.53.3~dfsg-7+deb11u7), poppler-data, libc6 (>= 2.29), libcups2 (>= 2.3~b6), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.10.1), libidn11 (>= 1.13), libijs-0.35 (>= 0.35), libjbig2dec0 (>= 0.16+20190905), libjpeg62-turbo (>= 1.3.1), liblcms2-2 (>= 2.6), libopenjp2-7 (>= 2.0.0), libpaper1, libpng16-16 (>= 1.6.2-1), libtiff5 (>= 4.0.3), zlib1g (>= 1:1.2.0)
+Filename: ./libgs9_9.53.3~dfsg-7+deb11u7_arm64.deb
+Size: 2073168
+MD5sum: d19667a32b9e269fe8dbb88d15ac0168
+SHA1: 1a0b85b7f4f86a51f9936f23ba4ef241a1ec569f
+SHA256: 846859b418e7314d7f9f24946e87ee0b4e6b836999df154991d53a05c848e901
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.ghostscript.com/
+Description: interpreter for the PostScript language and for PDF - Library
+ GPL Ghostscript is used for PostScript/PDF preview and printing.
+ Usually as a back-end to a program such as ghostview, it can display
+ PostScript and PDF documents in an X11 environment.
+ .
+ This package provides the Ghostscript library which makes the
+ facilities of GPL Ghostscript available to applications.
+
+Package: libgs9-common
+Source: ghostscript
+Version: 9.53.3~dfsg-7+deb11u7
+Architecture: all
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 3035
+Depends: fonts-urw-base35 (>= 20200910)
+Recommends: fonts-droid-fallback
+Filename: ./libgs9-common_9.53.3~dfsg-7+deb11u7_all.deb
+Size: 734504
+MD5sum: a14441d5002a2bfc36b3c440cd42b82e
+SHA1: 1a4c34538968fae1bddb227f3468ec1e07c5f292
+SHA256: d1a940aa09a91a555c63819beff029bd161535d9542c528631673432ccca204c
+Section: libs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.ghostscript.com/
+Description: interpreter for the PostScript language and for PDF - common files
+ GPL Ghostscript is used for PostScript/PDF preview and printing.
+ Usually as a back-end to a program such as ghostview, it can display
+ PostScript and PDF documents in an X11 environment.
+ .
+ This package provides common architecture-independent files needed by
+ the GPL Ghostscript library.
+ .
+ By default, GPL Ghostscript uses a font from the fonts-droid package to
+ approximate glyphs in PDFs for which the requested CJK TrueType font
+ is missing.  If the fonts-droid package is not installed, these glyphs
+ will be rendered as bullets.
+
+Package: libidn11
+Source: libidn
+Version: 1.33-3
+Architecture: arm64
+Maintainer: Debian Libidn Team <help-libidn@gnu.org>
+Installed-Size: 306
+Depends: libc6 (>= 2.17)
+Conflicts: libidn9-dev
+Replaces: libidn11-dev
+Filename: ./libidn11_1.33-3_arm64.deb
+Size: 114868
+MD5sum: 638d889daa16cabb48e581bbb0d33461
+SHA1: 5a15131e12f742bcf745796743d6fa29fc23c8fd
+SHA256: fb5aa56998c74491cdf735eec9ca743960f0585e9ac8b20f73f96c9628c7485d
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libidn/
+Description: GNU Libidn library, implementation of IETF IDN specifications
+ GNU Libidn is a fully documented implementation of the Stringprep,
+ Punycode and IDNA specifications.  Libidn's purpose is to encode and
+ decode internationalized domain names.  The Nameprep, XMPP, SASLprep,
+ and iSCSI profiles are supported.
+ .
+ This package contains the shared library.
+
+Package: libijs-0.35
+Source: ijs
+Version: 0.35-15
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 46
+Depends: libc6 (>= 2.17)
+Filename: ./libijs-0.35_0.35-15_arm64.deb
+Size: 15844
+MD5sum: 5ccf9679b389d3724326ee6ef7ca7ea6
+SHA1: 5713b516fc36bdcf4c9b921e66264d4b3989616f
+SHA256: 32b9653c4833af417fd8501e6f133a5784a73ae2010b2de9cf87276670317817
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.linuxprinting.org/ijs/
+Description: IJS raster image transport protocol: shared library
+ IJS is, first and foremost, a protocol for transmission of raster page
+ images. This snapshot provides a reference implementation of the protocol,
+ the design of which is still in flux. When the protocol specification is
+ published, it will be authoritative. Applications should feel free to link
+ against the library provided in this package, adapt that code for their own
+ needs, or roll a completely new implementation.
+ .
+ IJS is a client-server protocol, used to write ghostscript drivers. The
+ drivers are separate programs. The client and server communicate via pipes,
+ though shared memory may be used additionally in the future. Currently IJS
+ is used by the hpijs and ijsgimpprint drivers.
+ .
+ Code for both the client- and server-side is included in the library. This
+ package provides the shared library.
+
+Package: libjbig2dec0
+Source: jbig2dec
+Version: 0.19-2
+Architecture: arm64
+Maintainer: Debian Printing Team <debian-printing@lists.debian.org>
+Installed-Size: 174
+Depends: libc6 (>= 2.17)
+Filename: ./libjbig2dec0_0.19-2_arm64.deb
+Size: 62516
+MD5sum: ebd1726e9fb9df17034c804dbff387d3
+SHA1: e27389a8ca920eb27ad22133bb259e78e6289f3f
+SHA256: 28bc3fa29e47c395ca1b4b204fa0ae29a8f15f3981a32a7da6dc7a3a99683e56
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://jbig2dec.com/
+Description: JBIG2 decoder library - shared libraries
+ jbig2dec is a decoder library and example utility implementing the JBIG2
+ bi-level image compression spec. Also known as ITU T.88 and ISO IEC
+ 14492, and included by reference in Adobe's PDF version 1.4 and later.
+ .
+ This package contains the shared library libjbig2dec.
+
+Package: libpaper1
+Source: libpaper (1.1.28)
+Version: 1.1.28+b1
+Architecture: arm64
+Maintainer: Giuseppe Sacco <eppesuig@debian.org>
+Installed-Size: 61
+Depends: libc6 (>= 2.17), debconf (>= 0.5) | debconf-2.0, ucf (>= 0.28), dpkg (>= 1.17.2)
+Recommends: libpaper-utils
+Replaces: libpaperg (<< 1.1.9)
+Provides: libpaperg
+Filename: ./libpaper1_1.1.28+b1_arm64.deb
+Size: 21364
+MD5sum: 0099c5b0a70af356b91363e900e19405
+SHA1: 525a110d37ba681bf9c40ed7c0d4ac7e6c96805b
+SHA256: 434b598249ceb4dda0eafd5d098bf53ae6b14aff3414419dc9285bb39b8f58cf
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: library for handling paper characteristics
+ The libpaper paper-handling library automates recognition of many
+ different paper types and sizes for programs that need to deal with
+ printed output.
+
+Package: libpoppler-cpp0v5
+Source: poppler
+Version: 20.09.0-3.1+deb11u1
+Architecture: arm64
+Maintainer: Debian freedesktop.org maintainers <pkg-freedesktop-maintainers@lists.alioth.debian.org>
+Installed-Size: 149
+Depends: libpoppler102 (= 20.09.0-3.1+deb11u1), libc6 (>= 2.17), libstdc++6 (>= 5.2)
+Conflicts: libpoppler-cpp0
+Replaces: libpoppler-cpp0
+Filename: ./libpoppler-cpp0v5_20.09.0-3.1+deb11u1_arm64.deb
+Size: 56380
+MD5sum: 1d1e6a7ce1dbe7db90662deea38abd4c
+SHA1: 9598055aa772ec9c1a32f149760d3992b537b882
+SHA256: d294acb65d8336899906f5c51eb4117f5c193afc5a5816ea40a4f4d2de7b7134
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://poppler.freedesktop.org/
+Description: PDF rendering library (CPP shared library)
+ Poppler is a PDF rendering library based on Xpdf PDF viewer.
+ .
+ This package provides the CPP shared library for applications
+ using a simple C++ interface (using STL, and no other dependency) to Poppler.
+
+Package: libqpdf28
+Source: qpdf
+Version: 10.1.0-1
+Architecture: arm64
+Maintainer: Jay Berkenbilt <qjb@debian.org>
+Installed-Size: 1319
+Depends: libc6 (>= 2.17), libgcc-s1 (>= 3.0), libgnutls30 (>= 3.7.0), libjpeg62-turbo (>= 1.3.1), libstdc++6 (>= 9), zlib1g (>= 1:1.1.4)
+Filename: ./libqpdf28_10.1.0-1_arm64.deb
+Size: 440428
+MD5sum: 9ff2d40f7d073df628c52ca556f5afed
+SHA1: 568836fbc58bc25397ed2a13e64d5219995c5412
+SHA256: f9165fc10ef7761daed2b03ea741cdd260c4897c6b97b9a252411af802ee20e1
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://qpdf.sourceforge.net
+Description: runtime library for PDF transformation/inspection software
+ QPDF is a program that can be used to linearize (web-optimize),
+ encrypt (password-protect), decrypt, and inspect PDF files from the
+ command-line.  It does these and other structural, content-preserving
+ transformations on PDF files, reading a PDF file as input and
+ creating a new one as output.  It also provides many useful
+ capabilities to developers of PDF-producing software or for people
+ who just want to look at the innards of a PDF file to learn more
+ about how they work.
+ .
+ QPDF understands PDF files that use compressed object streams
+ (supported by newer PDF applications) and can convert such files into
+ those that can be read with older viewers.  It can also be used for
+ checking PDF files for structural errors, inspecting stream contents,
+ or extracting objects from PDF files.  QPDF is not PDF content
+ creation or viewing software -- it does not have the capability to
+ create PDF files from scratch or to display PDF files.
+ .
+ This package contains the qpdf runtime libraries required to run
+ programs that link with the qpdf library.
+
+Package: poppler-data
+Version: 0.4.10-1
+Architecture: all
+Maintainer: Hideki Yamane <henrich@debian.org>
+Installed-Size: 13090
+Pre-Depends: dpkg (>= 1.15.6~)
+Suggests: poppler-utils, ghostscript, fonts-japanese-mincho | fonts-ipafont-mincho, fonts-japanese-gothic | fonts-ipafont-gothic, fonts-arphic-ukai, fonts-arphic-uming, fonts-nanum (>= 20131007~)
+Enhances: ghostscript
+Breaks: cmap-adobe-cns1 (<= 0+20090930-2), cmap-adobe-gb1 (<= 0+20090930-2), cmap-adobe-japan1 (<= 0+20090930-2), cmap-adobe-japan2 (<= 0+20090930-2), cmap-adobe-korea1 (<= 1.20100103-3), gs-aladdin (<= 6.50-5), gs-cjk-resource (<= 1.20100103-3)
+Replaces: cmap-adobe-cns1 (<= 0+20090930-2), cmap-adobe-gb1 (<= 0+20090930-2), cmap-adobe-japan1 (<= 0+20090930-2), cmap-adobe-japan2 (<= 0+20090930-2), cmap-adobe-korea1 (<= 1.20100103-3), gs-cjk-resource (<= 1.20100103-3)
+Provides: cmap-adobe-cns1, cmap-adobe-gb1, cmap-adobe-japan1, cmap-adobe-japan2, cmap-adobe-korea1, gs-cjk-resource
+Filename: ./poppler-data_0.4.10-1_all.deb
+Size: 1602476
+MD5sum: 8daf92e2586d630795b713e4bd48e19f
+SHA1: eaee9174387b778a8797f98254832d85acfb9420
+SHA256: ed3882d76946568f7fcfc64fef74cdd62dd7f27d1b8088c10b63b3b70d7f50a9
+Section: misc
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://poppler.freedesktop.org/
+Description: encoding data for the poppler PDF rendering library
+ This package provides the CMap tables required to display PDF documents
+ containing CJK characters with libpoppler. They were previously provided
+ by the packages cmap-adobe-{cns1,gb1,japan1,japan2,korea1} and
+ gs-cjk-resource.
+ .
+ Users who want to view or create PDF files in Chinese, Japanese, or
+ Korean without embedded fonts will need this package.
+
+Package: poppler-utils
+Source: poppler
+Version: 20.09.0-3.1+deb11u1
+Architecture: arm64
+Maintainer: Debian freedesktop.org maintainers <pkg-freedesktop-maintainers@lists.alioth.debian.org>
+Installed-Size: 621
+Depends: libpoppler102 (= 20.09.0-3.1+deb11u1), libc6 (>= 2.17), libcairo2 (>= 1.12.0), libfreetype6 (>= 2.2.1), liblcms2-2 (>= 2.2+git20110628), libstdc++6 (>= 5.2)
+Conflicts: pdftohtml
+Breaks: xpdf-common, xpdf-utils (<< 1:0)
+Replaces: pdftohtml, xpdf-reader, xpdf-utils (<< 3.02-2~)
+Provides: pdftohtml, xpdf-utils
+Filename: ./poppler-utils_20.09.0-3.1+deb11u1_arm64.deb
+Size: 174804
+MD5sum: 123697316f17838141a90193b855b762
+SHA1: 985200c934a90b23cca6c09081ebc6903241417d
+SHA256: 77ad5871903040d61a86f8ae78bcb51e22280f0ae9c9e965b7daa7b9fe982eba
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Homepage: http://poppler.freedesktop.org/
+Description: PDF utilities (based on Poppler)
+ Poppler is a PDF rendering library based on Xpdf PDF viewer.
+ .
+ This package contains command line utilities (based on Poppler) for getting
+ information of PDF documents, convert them to other formats, or manipulate
+ them:
+  * pdfdetach -- lists or extracts embedded files (attachments)
+  * pdffonts -- font analyzer
+  * pdfimages -- image extractor
+  * pdfinfo -- document information
+  * pdfseparate -- page extraction tool
+  * pdfsig -- verifies digital signatures
+  * pdftocairo -- PDF to PNG/JPEG/PDF/PS/EPS/SVG converter using Cairo
+  * pdftohtml -- PDF to HTML converter
+  * pdftoppm -- PDF to PPM/PNG/JPEG image converter
+  * pdftops -- PDF to PostScript (PS) converter
+  * pdftotext -- text extraction
+  * pdfunite -- document merging tool
+
+Package: ssl-cert
+Version: 1.1.0+nmu1
+Architecture: all
+Maintainer: Debian Apache Maintainers <debian-apache@lists.debian.org>
+Installed-Size: 64
+Depends: debconf (>= 0.5) | debconf-2.0, openssl (>= 0.9.8g-9), adduser
+Filename: ./ssl-cert_1.1.0+nmu1_all.deb
+Size: 20956
+MD5sum: f69ee81ba9079ffe1c0aee8895f74948
+SHA1: d71c22f9be409d0cbfea94ff3850fc5a4136308b
+SHA256: 6f3b0c20b0a37b2b196d832910a754cf784f96854daa02a16f4ac46d366cdcb8
+Section: utils
+Priority: optional
+Multi-Arch: foreign
+Description: simple debconf wrapper for OpenSSL
+ This package enables unattended installs of packages that
+ need to create SSL certificates.
+ .
+ It is a simple wrapper for OpenSSL's certificate request utility that
+ feeds it with the correct user variables.
+

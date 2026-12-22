@@ -1,0 +1,19 @@
+Architectures: arm64 all
+Codename: bullseye
+Components: main
+Date: Tue, 22 Dec 2026 04:52:42 +0000
+Label: CUPS offline bullseye arm64
+Origin: Andromeda POS
+Suite: bullseye
+MD5Sum:
+ 661c5b4258b10d61cc7e00e458bf04fb            31776 Packages
+ 6ac9b660a51a9added5bf08f27b9139b             9258 Packages.gz
+SHA1:
+ 1791d58e89a836fc5349e0eea59fc5d7c64a534e            31776 Packages
+ f24e9b9c7a61b022f5f24032e39f19c2d7bc36f2             9258 Packages.gz
+SHA256:
+ 79164b4572b4d0d7801fae06ecbf42287eb4b51fbc87bc1e276c87fe0ffb2634            31776 Packages
+ 26255d2913b58906e806ad63ba571fc431724cd39b42ba4eba3d2685efeaccb8             9258 Packages.gz
+SHA512:
+ e953e01b7c273889d0bcf43559b88f6f04adf6e37b46674021fa1d534b0d21cc246173120600808cd22e5986ea45f533db794c07c00981fe9eb813559ed2e4f0            31776 Packages
+ c825db5981ad6fb88dfc108c23e9316ae74a8f85ff2ffa093724b938f06ee7f6c43a43d7a0269b85abbb42ae48aa505257c5d7cf1262e48b911745a0fc37e87a             9258 Packages.gz

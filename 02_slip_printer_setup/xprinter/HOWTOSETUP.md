@@ -36,9 +36,11 @@ Xprinter thermal receipt/slip printer ကို တပ်ဆင်အသုံ�
 - `sudo`, `openssh-server`, `usbutils`, `libusb-1.0-0`, `libcups2` တို့ ရှိပြီးသားပါ။
 - `cups`, `cups-client`, `libcupsimage2`, `cups-filters` တို့ **မပါသေးပါ**။
   ဒါကြောင့် အောက်မှာ CUPS ကို install လုပ်ရပါမယ်။
+  Network မရှိရင် `02_slip_printer_setup/cups_installer_arm64/` ထဲက
+  offline installer ကို သုံးနိုင်ပါတယ်။
 - `/etc/apt/sources.list` က `mirrors.ustc.edu.cn` ရဲ့ Debian bullseye mirror ကို
-  ညွှန်ထားပါတယ်။ Device က ဒီ mirror ကို မရောက်နိုင်ရင် mirror ပြောင်းရင်
-  သို့မဟုတ် လိုအပ်တဲ့ arm64 `.deb` တွေကို offline ပို့ပြီး install လုပ်ရပါမယ်။
+  ညွှန်ထားပါတယ်။ Device က ဒီ mirror ကို မရောက်နိုင်ရင်
+  `cups_installer_arm64/` ထဲက offline installer ကို သုံးပါ။
 
 ## 3. Driver `.deb` ကို Device ဆီ ပို့ခြင်း
 
@@ -84,6 +86,37 @@ sudo apt install -y cups cups-client cups-filters libcupsimage2
 လိုအပ်ပါတယ်။ PDF/image ကနေ printer raster ပြောင်းဖို့ `cups-filters` ကိုလည်း
 install ထားပါ။
 
+### Offline Install လုပ်ခြင်း (Network မရှိရင်)
+
+CUPS နဲ့ dependency `.deb` ၂၈ ဖိုင်ကို
+`02_slip_printer_setup/cups_installer_arm64/` ထဲမှာ အသင့် စုထားပါတယ်။
+အသေးစိတ်ကို `cups_installer_arm64/README.md` မှာ ကြည့်နိုင်ပါတယ်။
+
+Host ကနေ folder ကို device ဆီ ပို့ပါ:
+
+```bash
+adb push 02_slip_printer_setup/cups_installer_arm64 /tmp/
+```
+
+သို့မဟုတ်:
+
+```bash
+scp -r 02_slip_printer_setup/cups_installer_arm64 linaro@<device-ip>:/tmp/
+```
+
+Device ပေါ်မှာ offline installer ကို run ပါ:
+
+```bash
+cd /tmp/cups_installer_arm64
+chmod +x install_offline.sh
+sudo ./install_offline.sh
+```
+
+Script က local APT repository ကို `/tmp` ထဲမှာ ခေတ္တဖန်တီးပြီး
+`cups`, `cups-client`, `cups-filters`, `libcupsimage2` နဲ့ လိုအပ်တဲ့
+dependency တွေကို install လုပ်ပါတယ်။ `/etc/apt/sources.list` ကို
+မပြောင်းဘဲ Internet မလိုပါဘူး။
+
 ### 4.3 Xprinter Driver Install လုပ်ခြင်း
 
 ```bash
@@ -127,7 +160,8 @@ systemctl is-active cups
 
 ## 5. Printer ချိတ်ပြီး CUPS Queue ဖန်တီးခြင်း
 
-Printer ကို power on လုပ်ပြီး USB cable နဲ့ device ကို ချိတ်ပါ။
+USB သုံးမယ်ဆို printer ကို power on လုပ်ပြီး USB cable နဲ့ device ကို ချိတ်ပါ။
+Ethernet LAN သုံးမယ်ဆို အပိုင်း 5.4 ကို ဆက်ကြည့်ပါ။
 စက္ကူ ထည့်ထားပြီး cover ပိတ်ထားပါ။
 
 ### 5.1 USB Device နဲ့ Printer URI ရှာခြင်း
@@ -191,6 +225,253 @@ lpstat -p "$QUEUE" -v
 ```
 
 `printer XPrinter80 is idle` နဲ့ `device for XPrinter80: usb://...` လို ပြရမယ်။
+
+### 5.4 Ethernet LAN နဲ့ Network IP သတ်မှတ်ခြင်း
+
+ဒီနည်းလမ်းက Ethernet port ပါတဲ့ Xprinter အတွက် ဖြစ်ပါတယ်။ Printer ကို
+Ethernet cable နဲ့ router သို့မဟုတ် switch ဆီ ချိတ်ပြီး power on လုပ်ပါ။
+DWIN / CUPS server ကိုလည်း အဲဒီ LAN ကနေ printer ဆီ ရောက်နိုင်အောင် ချိတ်ပါ။
+အောက်က IP တွေက ဥပမာဖြစ်လို့ ကိုယ့် network နဲ့ ကိုက်အောင် ပြောင်းသုံးပါ။
+
+| Device | ဥပမာ IP | တာဝန် |
+|---|---|---|
+| Router / Gateway | `192.168.1.1` | LAN gateway |
+| DWIN / Linux CUPS server | `192.168.1.20` | Flutter က ပို့တဲ့ PDF ကို လက်ခံပြီး printer ဆီ ပို့မယ့်စက် |
+| Xprinter LAN printer | `192.168.1.50` | စက္ကူထုတ်မယ့် printer |
+| Subnet mask | `255.255.255.0` သို့မဟုတ် `/24` | ဒီဥပမာမှာ device တွေရဲ့ network prefix |
+
+```text
+Flutter POS → CUPS server TCP 631 → Xprinter TCP 9100
+              192.168.1.20           192.168.1.50
+```
+
+**Printer IP နဲ့ CUPS server IP ကို နေရာမှန်မှာ ထည့်ပေးရပါတယ်။**
+Printer အတွက် `socket://192.168.1.50:9100` ကို CUPS queue မှာ သတ်မှတ်ပြီး
+Flutter app ထဲမှာ CUPS queue URL ကို ထည့်ရပါတယ်။
+CUPS ရဲ့ AppSocket backend က TCP 9100 ကို အသုံးပြုနိုင်ပါတယ်။
+အသေးစိတ်ကို [OpenPrinting network printer လမ်းညွှန်](https://openprinting.github.io/cups/doc/network.html) မှာ ကြည့်နိုင်ပါတယ်။
+
+#### 5.4.1 Printer ရဲ့ လက်ရှိ IP ရှာခြင်း
+
+1. Printer ရဲ့ model အလိုက် configuration / self-test စာရွက် ထုတ်ပြီး
+   IP address၊ subnet mask နဲ့ gateway ကို ကြည့်ပါ။ စာရွက်ထုတ်တဲ့
+   ခလုတ်အစဉ်က model အလိုက် ကွာလို့ ကိုယ့် model ရဲ့ manual အတိုင်း လုပ်ပါ။
+2. DHCP သုံးတဲ့ printer ဆိုရင် router ရဲ့ DHCP client list မှာလည်း
+   printer ရဲ့ MAC address နဲ့ IP ကို တိုက်စစ်နိုင်ပါတယ်။
+3. IP ရပြီဆိုရင် အောက်က `PRINTER_IP` မှာ ထည့်ပါ။ မသိသေးရင်
+   `192.168.1.50` ကို ကိုယ့် printer ရဲ့ factory default လို့ မယူဆပါနဲ့။
+
+#### 5.4.2 Printer IP ကို တည်ငြိမ်အောင် သတ်မှတ်ခြင်း
+
+Printer က DHCP ပံ့ပိုးရင် router မှာ printer MAC address အတွက်
+DHCP reservation သတ်မှတ်နိုင်ပါတယ်။ ဥပမာ printer အတွက် `192.168.1.50`
+ကို reserve လုပ်ထားရင် queue ထဲမှာ အဲဒီ IP ကို ဆက်သုံးနိုင်ပါတယ်။
+
+Static IP သတ်မှတ်မယ်ဆိုရင် printer ရဲ့ network configuration utility၊
+control panel သို့မဟုတ် web configuration page ကို model က ပံ့ပိုးတဲ့အတိုင်း
+သုံးပြီး အောက်ပါ ဥပမာအတိုင်း ထည့်ပါ။ Web configuration မပါတဲ့ model
+အတွက် vendor ရဲ့ model-specific utility ကို သုံးရပါတယ်။
+
+| Setting | ဥပမာတန်ဖိုး |
+|---|---|
+| IP address | `192.168.1.50` |
+| Subnet mask | `255.255.255.0` |
+| Gateway | `192.168.1.1` |
+| DHCP | Static IP သုံးမယ်ဆို ပိတ်ပါ |
+
+Static IP က တခြား device အသုံးမပြုတဲ့ IP ဖြစ်ရပြီး router ရဲ့ DHCP pool
+နဲ့ မတိုက်အောင် သတ်မှတ်ပါ။ Save / Apply လုပ်ပြီး printer ကို model ရဲ့
+ညွှန်ကြားချက်အတိုင်း ပြန်စတင်ပါ။ ပြီးရင် configuration စာရွက် ပြန်ထုတ်ပြီး
+IP အသစ်ကို စစ်ပါ။ `xp-tools.zip` ထဲက `XPrinter.exe` က Windows program
+ဖြစ်လို့ DWIN Debian ပေါ်မှာ တိုက်ရိုက် run လုပ်ဖို့ မသုံးပါနဲ့။
+
+Printer ရဲ့ မူလ IP က လက်ရှိ LAN နဲ့ subnet မတူဘဲ configuration page ကို
+မဝင်နိုင်ရင် configuration လုပ်မယ့် computer ကို printer နဲ့ တူတဲ့ subnet
+မှာ ခဏချိတ်ပါ။ ဥပမာ configuration စာရွက်မှာ `192.168.123.100/24`
+လို့ ပြထားပြီး Linux computer နဲ့ ချိန်မယ်ဆိုရင် အောက်ပါအတိုင်း လုပ်နိုင်ပါတယ်။
+ဒီ IP တွေလည်း ဥပမာဖြစ်ပြီး printer ရဲ့ တကယ့် IP နဲ့ ကိုက်အောင် ပြောင်းပါ။
+
+```bash
+ip -br link
+
+# enp3s0 ကို printer နဲ့ ချိတ်ထားတဲ့ တကယ့် Ethernet interface အမည်နဲ့ အစားထိုးပါ။
+LAN_IF=enp3s0
+sudo ip address add 192.168.123.10/24 dev "$LAN_IF"
+```
+
+Printer က web configuration ပံ့ပိုးရင် `http://192.168.123.100` ကို ဖွင့်ပြီး
+LAN အသစ်ရဲ့ IP၊ mask၊ gateway ကို ပြောင်းပါ။ ပြီးသွားရင် ခဏထည့်ထားတဲ့
+computer IP ကို ဖယ်ပါ။ မူလ IP နဲ့ default route တွေကို ဖျက်စရာ မလိုပါဘူး။
+
+```bash
+sudo ip address del 192.168.123.10/24 dev "$LAN_IF"
+```
+
+#### 5.4.3 Linux / DWIN ရဲ့ LAN IP စစ်ခြင်း
+
+```bash
+ip -br address
+ip route
+```
+
+ဥပမာ printer က `192.168.1.50/24` ဆိုရင် Linux စက်ကလည်း
+`192.168.1.20/24` လို တူညီတဲ့ subnet မှာ ရှိနိုင်ပါတယ်။ Subnet မတူရင်
+နှစ်ဖက်ကြား routing ရှိရပါမယ်။ ချိတ်ဆက်မှု အဆင်ပြေပြီးသားဆို Linux ရဲ့
+IP ကို ထပ်ပြောင်းစရာ မလိုပါဘူး။ CUPS ကို တခြားစက်ကလည်း သုံးမယ်ဆို
+CUPS server ရဲ့ IP ကို DHCP reservation သို့မဟုတ် static IP နဲ့ ထိန်းထားပါ။
+
+NetworkManager သုံးတဲ့ Linux စက်မှာ Ethernet connection ကို static IP
+ပြောင်းချင်ရင် connection အမည်ကို အရင်ရှာပါ။ ဒီ command တွေက
+Linux စက်ရဲ့ IP ကို ပြောင်းတာဖြစ်ပြီး printer ရဲ့ IP ကို ပြောင်းတာ မဟုတ်ပါဘူး။
+Ethernet ကနေ SSH ဝင်ထားရင် connection ပြတ်နိုင်လို့ local console
+သို့မဟုတ် USB ADB ကနေ ဆောင်ရွက်ပါ။
+
+```bash
+nmcli -t -f NAME,DEVICE connection show --active
+
+# Wired connection 1 ကို အပေါ်ကပြတဲ့ တကယ့် Ethernet connection အမည်နဲ့ အစားထိုးပါ။
+LAN_CONNECTION='Wired connection 1'
+sudo nmcli connection modify "$LAN_CONNECTION" \
+  ipv4.method manual \
+  ipv4.addresses 192.168.1.20/24 \
+  ipv4.gateway 192.168.1.1 \
+  ipv4.dns 192.168.1.1
+sudo nmcli connection up "$LAN_CONNECTION"
+```
+
+`nmcli` မရှိရင် စက်မှာ အသုံးပြုထားတဲ့ network manager နဲ့ IP ပြင်ပါ။
+ဥပမာ IP၊ gateway နဲ့ connection အမည်တွေကို အတည်မပြုဘဲ မကူးသုံးပါနဲ့။
+
+#### 5.4.4 Printer ဆီ ရောက်မရောက် စမ်းခြင်း
+
+ဒီ command တွေကို **CUPS server ပေါ်မှာ** run ပါ။
+
+```bash
+PRINTER_IP=192.168.1.50
+ping -c 4 "$PRINTER_IP"
+
+# nc မရှိတဲ့ Debian စက်မှာ လိုအပ်ရင် ထည့်ပါ။
+sudo apt install -y netcat-openbsd
+nc -vz -w 3 "$PRINTER_IP" 9100
+```
+
+TCP 9100 connection အောင်မြင်ရင် CUPS က printer ဆီ ပို့မယ့် port ကို
+ရောက်နိုင်ပါတယ်။ `ping` မပြန်ပေမယ့် TCP connection အောင်မြင်နိုင်တာကြောင့်
+နှစ်မျိုးလုံး စစ်ပါ။ TCP port က model မှာ တခြားနံပါတ် သတ်မှတ်ထားရင်
+အဲဒီနံပါတ်ကို နောက်အဆင့် queue URI မှာပါ တူညီအောင် ပြောင်းပါ။
+
+#### 5.4.5 LAN အတွက် CUPS Queue ဖန်တီးခြင်း
+
+အပိုင်း 4 က CUPS နဲ့ ARM64 Xprinter driver ကို install လုပ်ပြီးသား
+ဖြစ်ရပါမယ်။ ဒီဥပမာက XP-80 အတွက် LAN queue အသစ် ဖန်တီးတာပါ။
+XP-58 အတွက် PPD နေရာကို `/usr/share/cups/model/xprinter/XP-58.ppd`
+နဲ့ ပြောင်းပြီး သီးခြား queue အမည် ရွေးပါ။
+
+```bash
+PRINTER_IP=192.168.1.50
+QUEUE=XPrinter80_LAN
+PPD=/usr/share/cups/model/xprinter/XP-80.ppd
+URI="socket://${PRINTER_IP}:9100"
+
+sudo lpadmin -p "$QUEUE" -E -v "$URI" -P "$PPD"
+sudo cupsaccept "$QUEUE"
+sudo cupsenable "$QUEUE"
+
+lpstat -v "$QUEUE"
+lpstat -p "$QUEUE"
+lpoptions -p "$QUEUE" -l
+```
+
+`device for XPrinter80_LAN: socket://192.168.1.50:9100` လို ပြရပါမယ်။
+CUPS queue ရဲ့ paper size ကို printer ရဲ့ 58mm / 80mm စက္ကူနဲ့ ကိုက်အောင်
+ရွေးပါ။ ရနိုင်တဲ့ option အမည်တွေကို `lpoptions -p "$QUEUE" -l` မှာ ကြည့်ပါ။
+
+Printer IP ပြောင်းသွားရင် queue ကို မဖျက်ဘဲ backend URI ကို ပြင်နိုင်ပါတယ်။
+
+```bash
+NEW_PRINTER_IP=192.168.1.51
+sudo lpadmin -p "$QUEUE" -v "socket://${NEW_PRINTER_IP}:9100"
+lpstat -v "$QUEUE"
+```
+
+ဒီ command ကို IP တကယ်ပြောင်းတဲ့အခါပဲ သုံးပါ။ Flutter app ထဲက URL မှာ
+CUPS server IP နဲ့ queue အမည်ကို သုံးတာဖြစ်လို့ printer IP တစ်ခုတည်း
+ပြောင်းသွားရင် app URL ကို ပြောင်းစရာ မလိုပါဘူး။
+
+#### 5.4.6 Flutter App မှာ CUPS URL ထည့်ခြင်း
+
+**Settings → Printer settings** မှာ အောက်ကနေ ကိုယ့်ပုံစံနဲ့ ကိုက်တဲ့ URL
+ကို ထည့်ပါ။ Queue အမည်က CUPS မှာ ဖန်တီးထားတဲ့ အမည်နဲ့ တူရပါမယ်။
+
+| CUPS တည်နေရာ | App ထဲမှာ ထည့်မယ့် CUPS printer URL |
+|---|---|
+| Flutter app နဲ့ CUPS က DWIN တစ်လုံးတည်းမှာ | `ipp://127.0.0.1:631/printers/XPrinter80_LAN` |
+| CUPS က သီးခြား Linux server `192.168.1.20` ပေါ်မှာ | `ipp://192.168.1.20:631/printers/XPrinter80_LAN` |
+
+ဒီနေရာမှာ `socket://192.168.1.50:9100` ကို ထည့်လို့ မရပါဘူး။
+အဲဒီ URI က CUPS → printer ဆက်သွယ်မှုအတွက် ဖြစ်ပါတယ်။
+App → CUPS ဆက်သွယ်မှုအတွက် queue ပါတဲ့ IPP URL ကို သုံးပါ။
+
+Paper width ကို **58 mm** သို့မဟုတ် **80 mm** ရွေးပြီး **Save printer**
+နှိပ်ပါ။ **Print Test** နဲ့ မြန်မာစာ၊ အင်္ဂလိပ်စာ၊ ဂဏန်းနဲ့ စက္ကူအကျယ်ကို
+စမ်းပါ။ POS မှာ Checkout ပြီးနောက် **Print voucher** နှိပ်နိုင်ပြီး
+**Sales & Vouchers** မှာ ပြေစာအဟောင်းကို ဖွင့်ပြီး ပြန်ထုတ်နိုင်ပါတယ်။
+
+App က Myanmar / Latin font တွေနဲ့ စာသားကို ပုံဖော်ပြီး ပုံပါ PDF အဖြစ်
+CUPS ဆီ ပို့ပါတယ်။ လက်ရှိ app က ထုတ်တဲ့ ပြေစာအတွက် CUPS server နဲ့
+printer ထဲမှာ မြန်မာ font ထပ်တင်စရာ မလိုပါဘူး။ App ထဲက bundled font
+ဖိုင်တွေကိုတော့ ဆက်ထားရပါမယ်။
+
+#### 5.4.7 CUPS Server က သီးခြားစက်မှာ ရှိတဲ့အခါ
+
+Flutter app က CUPS နဲ့ စက်တစ်လုံးတည်းမှာ run နေရင် ဒီ sharing အဆင့်
+မလိုပါဘူး။ သီးခြား Linux server သုံးမယ်ဆို အဲဒီ **CUPS server ပေါ်မှာ**
+queue ကို LAN client တွေအတွက် share လုပ်ပါ။
+
+```bash
+QUEUE=XPrinter80_LAN
+sudo cupsctl --share-printers
+sudo lpadmin -p "$QUEUE" -o printer-is-shared=true
+```
+
+ဒီ CUPS sharing setting က ပုံမှန်အားဖြင့် server နဲ့ subnet တူတဲ့ client
+တွေကို ခွင့်ပြုပေးပါတယ်။ အသေးစိတ်ကို
+[OpenPrinting printer sharing လမ်းညွှန်](https://openprinting.github.io/cups/doc/sharing.html) မှာ ကြည့်နိုင်ပါတယ်။
+
+Server ပေါ်မှာ UFW သုံးပြီး TCP 631 ကို ပိတ်ထားရင် ကိုယ့် POS subnet
+အတွက် ခွင့်ပြုနိုင်ပါတယ်။ ဥပမာ subnet ကို ကိုယ့် LAN နဲ့ ကိုက်အောင် ပြောင်းပါ။
+
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 631 proto tcp
+```
+
+Subnet အလိုက် UFW rule ရေးနည်းကို
+[Ubuntu firewall လမ်းညွှန်](https://ubuntu.com/os/docs/latest/how-to/security/firewalls/) မှာ ကြည့်နိုင်ပါတယ်။
+
+Flutter run နေတဲ့စက်ကနေ CUPS server ဆီ စမ်းပါ။
+
+```bash
+CUPS_IP=192.168.1.20
+nc -vz -w 3 "$CUPS_IP" 631
+lpstat -h "${CUPS_IP}:631" -p XPrinter80_LAN
+```
+
+`lpstat` မရှိတဲ့ Linux client မှာ စမ်းချင်ရင် `cups-client` package ကို
+ထည့်နိုင်ပါတယ်။ Flutter app က IPP နဲ့ တိုက်ရိုက်ပို့တာဖြစ်လို့ app run တဲ့
+စက်မှာ `lp` command ရှိမှသာ print လုပ်လို့ရမယ်ဆိုတာမျိုး မဟုတ်ပါဘူး။
+လက်ရှိ app ရဲ့ setting form မှာ CUPS username/password ထည့်တဲ့နေရာ
+မပါလို့ username/password လိုအပ်တဲ့ queue policy နဲ့တော့ ချိတ်မရသေးပါဘူး။
+
+#### 5.4.8 LAN နဲ့ Print မထွက်တဲ့အခါ
+
+| ဖြစ်နေတဲ့အခြေအနေ | စစ်ဆေးရမယ့်အချက် |
+|---|---|
+| Printer TCP 9100 မရောက် | Printer IP၊ mask၊ cable link၊ raw printing port နဲ့ LAN routing ကို CUPS server ကနေ စစ်ပါ |
+| CUPS TCP 631 မရောက် | CUPS service၊ sharing setting၊ server IP နဲ့ firewall ကို Flutter စက်ကနေ စစ်ပါ |
+| HTTP 404 / Queue မတွေ့ | App URL ထဲက `/printers/XPrinter80_LAN` နဲ့ တကယ့် queue အမည်ကို တိုက်စစ်ပါ |
+| HTTP 401 / 403 | CUPS client access နဲ့ queue policy ကို စစ်ပါ |
+| Job လက်ခံပြီး စာရွက်မထွက် | `lpstat -p XPrinter80_LAN -o`၊ printer power၊ စက္ကူနဲ့ `/var/log/cups/error_log` ကို စစ်ပါ |
+| မြန်မာစာ / width မမှန် | App ထဲက Print Test နဲ့စမ်းပြီး bundled fonts၊ 58mm/80mm setting၊ PPD နဲ့ CUPS paper size ကို စစ်ပါ |
 
 ## 6. Test Print နဲ့ စစ်ဆေးခြင်း
 
@@ -363,8 +644,11 @@ sudo cupsaccept "$QUEUE"
 
 - `sudo apt update` မှာ mirror error ပြရင် `/etc/apt/sources.list` ထဲက
   `mirrors.ustc.edu.cn` ကို device ကနေ ရောက်နိုင်မရောက် စစ်ပါ။
-- Network မရှိရင် လိုအပ်တဲ့ arm64 package တွေကို offline ယူပြီး
-  `sudo dpkg -i ...` နဲ့ install လုပ်ပါ၊ ပြီးရင် `sudo apt -f install` run ပါ။
+- Network မရှိရင် `02_slip_printer_setup/cups_installer_arm64/` ထဲက
+  `install_offline.sh` ကို သုံးပါ။ ဒီ folder ထဲမှာ လိုအပ်တဲ့ arm64/all
+  `.deb` အားလုံး ပါပြီးသားပါ။
+- `sudo dpkg -i` ကိုပဲ သုံးမိရင် dependency error တက်နိုင်လို့
+  `sudo apt install ./*.deb` သို့မဟုတ် offline script ကို သုံးပါ။
 
 ## 10. Setup အမြန်စစ်ဆေးရန် Checklist
 
