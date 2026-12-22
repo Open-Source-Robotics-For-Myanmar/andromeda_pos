@@ -236,11 +236,13 @@ class _CashierPageState extends State<CashierPage> {
                 ),
               );
             }
+            // Give the order the same width and height as the catalogue.
+            // A minimum keypad width preserves 48px touch targets on the kiosk.
+            final keypadWidth = (constraints.maxWidth * .2).clamp(192.0, 240.0);
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  flex: 7,
                   child: Padding(
                     key: const Key('pos-catalog-panel'),
                     padding: const EdgeInsets.all(8),
@@ -248,29 +250,18 @@ class _CashierPageState extends State<CashierPage> {
                   ),
                 ),
                 Expanded(
-                  flex: 3,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(2, 8, 8, 8),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: Padding(
-                            key: const Key('pos-order-panel'),
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: cart,
-                          ),
-                        ),
-                        Expanded(
-                          flex: 6,
-                          child: Padding(
-                            key: const Key('pos-number-panel'),
-                            padding: const EdgeInsets.only(top: 4),
-                            child: numberPad,
-                          ),
-                        ),
-                      ],
-                    ),
+                    key: const Key('pos-order-panel'),
+                    padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+                    child: cart,
+                  ),
+                ),
+                SizedBox(
+                  width: keypadWidth,
+                  child: Padding(
+                    key: const Key('pos-number-panel'),
+                    padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+                    child: numberPad,
                   ),
                 ),
               ],
@@ -549,8 +540,6 @@ class _CashierPageState extends State<CashierPage> {
     final scheme = Theme.of(context).colorScheme;
     final canSetQuantity =
         product != null && quantity != null && valid && _quantityDraft != null;
-    final canCheckout =
-        !_checkingOut && _cart.isNotEmpty && _quantityDraft == null;
     return Card(
       key: const Key('pos-grouped-keypad'),
       margin: EdgeInsets.zero,
@@ -560,13 +549,16 @@ class _CashierPageState extends State<CashierPage> {
           padding: EdgeInsets.all(compact ? 4 : 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text('Quantity', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       product?.name ?? 'Select a product',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -597,6 +589,14 @@ class _CashierPageState extends State<CashierPage> {
                   ),
                 ],
               ),
+              if (product != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    'Available · ${product.totalStock} ${product.unit}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               if (_quantityDraft != null && !valid)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -655,54 +655,30 @@ class _CashierPageState extends State<CashierPage> {
                   ),
                 ),
               SizedBox(height: compact ? 2 : 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        key: const Key('apply-quantity'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: !canSetQuantity
-                            ? null
-                            : () => _setQuantity(product, quantity),
-                        child: const Text(
-                          'Set qty',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const Key('checkout-button'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: canCheckout
-                            ? () => _checkout(products.values.toList())
-                            : null,
-                        icon: Icon(
-                          Icons.payment_outlined,
-                          size: compact ? 16 : 20,
-                        ),
-                        label: const Text(
-                          'Payment',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('apply-quantity'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  onPressed: !canSetQuantity || _checkingOut
+                      ? null
+                      : () => _setQuantity(product, quantity),
+                  child: Text(
+                    quantity == 0 ? 'Remove item' : 'Set quantity',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
+              if (_quantityDraft != null)
+                TextButton(
+                  onPressed: _checkingOut
+                      ? null
+                      : () => setState(() => _quantityDraft = null),
+                  child: const Text('Cancel'),
+                ),
             ],
           ),
         ),
@@ -757,7 +733,7 @@ class _CashierPageState extends State<CashierPage> {
             ),
             SizedBox(height: compact ? 4 : 8),
             Expanded(
-              flex: compactPos ? 6 : 1,
+              flex: 1,
               child: entries.isEmpty
                   ? compactPos
                         ? const Center(
@@ -772,6 +748,7 @@ class _CashierPageState extends State<CashierPage> {
                             message: 'Tap a product to add it to this sale.',
                           )
                   : ListView.builder(
+                      key: const Key('pos-order-list'),
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];
@@ -872,14 +849,7 @@ class _CashierPageState extends State<CashierPage> {
                     ),
             ),
             const Divider(),
-            if (compactPos)
-              Expanded(
-                flex: 4,
-                child: SingleChildScrollView(
-                  child: _buildCartPaymentSummary(context, subtotal, compact),
-                ),
-              )
-            else ...[
+            ...[
               _buildCartPaymentSummary(context, subtotal, compact),
               SizedBox(height: compact ? 4 : 8),
               FilledButton.icon(
@@ -910,6 +880,7 @@ class _CashierPageState extends State<CashierPage> {
     bool compact,
   ) => Column(
     mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -922,17 +893,49 @@ class _CashierPageState extends State<CashierPage> {
         ],
       ),
       SizedBox(height: compact ? 4 : 8),
-      DropdownButtonFormField<String>(
-        isExpanded: true,
-        initialValue: _paymentType,
-        decoration: const InputDecoration(labelText: 'Payment'),
-        items: [
+      Row(
+        children: [
           for (final type in ['Cash', 'Card', 'Mobile'])
-            DropdownMenuItem(value: type, child: Text(type)),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: type == 'Mobile' ? 0 : 4),
+                child: Semantics(
+                  selected: _paymentType == type,
+                  child: _paymentType == type
+                      ? FilledButton(
+                          key: Key('payment-$type'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onPressed: _checkingOut
+                              ? null
+                              : () => setState(() => _paymentType = type),
+                          child: Text(type),
+                        )
+                      : OutlinedButton(
+                          key: Key('payment-$type'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onPressed: _checkingOut
+                              ? null
+                              : () => setState(() => _paymentType = type),
+                          child: Text(type),
+                        ),
+                ),
+              ),
+            ),
         ],
-        onChanged: _checkingOut
-            ? null
-            : (v) => setState(() => _paymentType = v!),
       ),
     ],
   );
@@ -984,7 +987,7 @@ class _GroupedOrderItem extends StatelessWidget {
                   children: [
                     Text(
                       product.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
@@ -992,7 +995,7 @@ class _GroupedOrderItem extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${formatCurrency(product.salePrice)} × $quantity',
+                      '${formatNumber(product.salePrice)} × $quantity = ${formatCurrency(product.salePrice * quantity)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
