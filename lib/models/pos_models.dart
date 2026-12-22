@@ -37,6 +37,7 @@ class ProductBrand {
   const ProductBrand({
     required this.id,
     required this.name,
+    this.categoryId = '',
     this.company = '',
     this.note = '',
     this.photo = '',
@@ -46,6 +47,7 @@ class ProductBrand {
 
   final String id;
   final String name;
+  final String categoryId;
   final String company;
   final String note;
   final String photo;
@@ -55,6 +57,7 @@ class ProductBrand {
   factory ProductBrand.fromDocument(PosDocument document) => ProductBrand(
     id: posString(document['_id']),
     name: posString(document['name']),
+    categoryId: posString(document['categoryId']),
     company: posString(document['company']),
     note: posString(document['note']),
     photo: posString(document['photo']),
@@ -65,6 +68,7 @@ class ProductBrand {
   PosDocument toDocument() => {
     '_id': id,
     'name': name,
+    'categoryId': categoryId,
     'company': company,
     'note': note,
     'photo': photo,
@@ -128,18 +132,17 @@ class ProductSupplier {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  factory ProductSupplier.fromDocument(PosDocument document) =>
-      ProductSupplier(
-        id: posString(document['_id']),
-        name: posString(document['name']),
-        companyName: posString(document['companyName']),
-        phoneNumber: posString(document['phoneNumber']),
-        secondaryPhoneNumber: posString(document['secondaryPhoneNumber']),
-        address: posString(document['address']),
-        email: posString(document['email']),
-        createdAt: posDateTime(document['createdAt']),
-        updatedAt: posDateTime(document['updatedAt'] ?? document['createdAt']),
-      );
+  factory ProductSupplier.fromDocument(PosDocument document) => ProductSupplier(
+    id: posString(document['_id']),
+    name: posString(document['name']),
+    companyName: posString(document['companyName']),
+    phoneNumber: posString(document['phoneNumber']),
+    secondaryPhoneNumber: posString(document['secondaryPhoneNumber']),
+    address: posString(document['address']),
+    email: posString(document['email']),
+    createdAt: posDateTime(document['createdAt']),
+    updatedAt: posDateTime(document['updatedAt'] ?? document['createdAt']),
+  );
 
   PosDocument toDocument() => {
     '_id': id,

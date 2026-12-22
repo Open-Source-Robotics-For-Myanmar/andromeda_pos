@@ -14,11 +14,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'test_helpers.dart';
 
-class _TestCamera implements ProductMedia {
+class _TestCamera implements ProductMedia, DeletableProductMedia {
   final frame = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQYV2NgAAIAAAUAAarVyFEAAAAASUVORK5CYII=',
   );
   final saved = <String>[];
+  @override
+  Future<void> deletePhoto(String reference) async {
+    saved.remove(reference);
+  }
+
   bool connected = false;
   bool streaming = false;
   @override
@@ -70,6 +75,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(camera.streaming, isFalse);
       expect(find.byKey(ValueKey(camera.saved.single)), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(camera.saved, hasLength(1));
+      await tester.tap(find.byTooltip('Delete photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(camera.saved, isEmpty);
+      expect(find.text('No photos yet'), findsOneWidget);
     },
   );
 
@@ -82,7 +98,14 @@ void main() {
         userId: 'u',
         userName: 'Owner',
       );
+      final category = await service.saveCategory(name: 'Drinks');
+      final brand = await service.saveBrand(
+        name: 'Maker',
+        categoryId: category.id,
+      );
       await service.saveProduct(
+        categoryIds: [category.id],
+        brandId: brand.id,
         name: 'Tea',
         actualPrice: 12,
         salePrice: 32,
@@ -144,6 +167,9 @@ void main() {
       userName: 'Owner',
     );
     final service = await reopen();
+    await service
+        .saveCategory(name: "Drinks")
+        .then((c) => service.saveBrand(name: "Maker", categoryId: c.id));
     await tester.pumpWidget(
       MaterialApp(
         theme: buildPosTheme(),
@@ -173,6 +199,24 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final categoryPicker = find.byKey(const Key('product-category'));
+    await tester.ensureVisible(categoryPicker);
+    await tester.tap(categoryPicker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drinks').last);
+    await tester.pumpAndSettle();
+    final brandPicker = find.byWidgetPredicate(
+      (w) =>
+          w is DropdownButtonFormField<String> &&
+          w.key.toString().contains('product-brand-'),
+    );
+    await tester.ensureVisible(brandPicker);
+    await tester.tap(brandPicker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maker').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('save-product-button')));
     await tester.pumpAndSettle();
     expect(find.text('ကော်ဖီ'), findsOneWidget);

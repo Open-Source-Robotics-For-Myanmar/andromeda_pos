@@ -59,6 +59,8 @@ class _ProductsPageState extends State<ProductsPage> {
   Future<_ProductData>? _future;
   final TextEditingController _searchController = TextEditingController();
   String _search = '';
+  String? _categoryFilter;
+  String? _brandFilter;
   late StockFilter _filter = widget.initialFilter;
 
   @override
@@ -194,7 +196,11 @@ class _ProductsPageState extends State<ProductsPage> {
             StockFilter.low => product.isLowStock,
             StockFilter.all => true,
           };
-          return matchesSearch && matchesFilter;
+          return matchesSearch &&
+              matchesFilter &&
+              (_categoryFilter == null ||
+                  product.categoryIds.contains(_categoryFilter)) &&
+              (_brandFilter == null || product.brandId == _brandFilter);
         }).toList();
         final categoriesById = {
           for (final category in data.categories) category.id: category.name,
@@ -203,6 +209,12 @@ class _ProductsPageState extends State<ProductsPage> {
           for (final brand in data.brands) brand.id: brand.name,
         };
 
+        String group(Product p) =>
+            '${p.categoryIds.map((id) => categoriesById[id] ?? "Unassigned").join(", ")} → ${brandsById[p.brandId] ?? "Unassigned"}';
+        filtered.sort((a, b) {
+          final order = group(a).compareTo(group(b));
+          return order == 0 ? a.name.compareTo(b.name) : order;
+        });
         return RecordsPanel(
           maxWidth: 1280,
           header: [
@@ -221,6 +233,55 @@ class _ProductsPageState extends State<ProductsPage> {
               ],
             ),
             const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                SizedBox(
+                  width: 240,
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    initialValue: _categoryFilter,
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('All categories'),
+                      ),
+                      for (final c in data.categories)
+                        DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _categoryFilter = v;
+                      _brandFilter = null;
+                    }),
+                  ),
+                ),
+                SizedBox(
+                  width: 240,
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    key: ValueKey(_categoryFilter),
+                    initialValue: _brandFilter,
+                    decoration: const InputDecoration(labelText: 'Brand'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('All brands'),
+                      ),
+                      for (final b in data.brands.where(
+                        (b) =>
+                            _categoryFilter == null ||
+                            b.categoryId == _categoryFilter,
+                      ))
+                        DropdownMenuItem(value: b.id, child: Text(b.name)),
+                    ],
+                    onChanged: (v) => setState(() => _brandFilter = v),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, constraints) {
                 final search = TextField(
@@ -289,19 +350,33 @@ class _ProductsPageState extends State<ProductsPage> {
                 message: 'Add a product or adjust the search and stock filter.',
               ),
             ),
-            builder: (context, index) => _ProductRow(
-              media: widget.media ?? productMedia,
-              product: filtered[index],
-              brandName: brandsById[filtered[index].brandId] ?? '',
-              categoryNames: filtered[index].categoryIds
-                  .map((id) => categoriesById[id])
-                  .whereType<String>()
-                  .toList(),
-              showDivider: index < filtered.length - 1,
-              onEdit: () => _editProduct(data, filtered[index]),
-              onStock: () => _adjustStock(filtered[index]),
-              onHistory: () => _showHistory(filtered[index]),
-              onDelete: () => _deleteProduct(filtered[index]),
+            builder: (context, index) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (index == 0 ||
+                    group(filtered[index - 1]) != group(filtered[index]))
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      group(filtered[index]),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                _ProductRow(
+                  media: widget.media ?? productMedia,
+                  product: filtered[index],
+                  brandName: brandsById[filtered[index].brandId] ?? '',
+                  categoryNames: filtered[index].categoryIds
+                      .map((id) => categoriesById[id])
+                      .whereType<String>()
+                      .toList(),
+                  showDivider: index < filtered.length - 1,
+                  onEdit: () => _editProduct(data, filtered[index]),
+                  onStock: () => _adjustStock(filtered[index]),
+                  onHistory: () => _showHistory(filtered[index]),
+                  onDelete: () => _deleteProduct(filtered[index]),
+                ),
+              ],
             ),
           ),
         );
@@ -692,51 +767,60 @@ class _ProductDialogState extends State<_ProductDialog> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
-                          initialValue:
-                              widget.brands.any((brand) => brand.id == _brandId)
-                              ? _brandId
-                              : '',
-                          decoration: const InputDecoration(labelText: 'Brand'),
+                          isExpanded: true,
+                          key: const Key('product-category'),
+                          initialValue: _categoryIds
+                              .where(
+                                (id) =>
+                                    widget.categories.any((c) => c.id == id),
+                              )
+                              .firstOrNull,
+                          decoration: const InputDecoration(
+                            labelText: 'Category *',
+                          ),
                           items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('No brand'),
-                            ),
-                            for (final brand in widget.brands)
+                            for (final c in widget.categories)
                               DropdownMenuItem(
-                                value: brand.id,
-                                child: Text(brand.name),
+                                value: c.id,
+                                child: Text(c.name),
                               ),
                           ],
-                          onChanged: (value) =>
-                              setState(() => _brandId = value ?? ''),
+                          validator: (v) =>
+                              v == null ? 'Choose a category.' : null,
+                          onChanged: (v) => setState(() {
+                            _categoryIds = {?v};
+                            _brandId = '';
+                          }),
                         ),
-                        if (widget.categories.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          Text(
-                            'Categories',
-                            style: Theme.of(context).textTheme.labelLarge,
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          key: ValueKey('product-brand-${_categoryIds.join()}'),
+                          initialValue:
+                              widget.brands.any(
+                                (b) =>
+                                    b.id == _brandId &&
+                                    _categoryIds.contains(b.categoryId),
+                              )
+                              ? _brandId
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'Brand *',
                           ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              for (final category in widget.categories)
-                                FilterChip(
-                                  label: Text(category.name),
-                                  selected: _categoryIds.contains(category.id),
-                                  onSelected: (selected) => setState(() {
-                                    if (selected) {
-                                      _categoryIds.add(category.id);
-                                    } else {
-                                      _categoryIds.remove(category.id);
-                                    }
-                                  }),
-                                ),
-                            ],
-                          ),
-                        ],
+                          items: [
+                            for (final b in widget.brands.where(
+                              (b) => _categoryIds.contains(b.categoryId),
+                            ))
+                              DropdownMenuItem(
+                                value: b.id,
+                                child: Text(b.name),
+                              ),
+                          ],
+                          validator: (v) => v == null
+                              ? 'Choose a brand in this category.'
+                              : null,
+                          onChanged: (v) => setState(() => _brandId = v ?? ''),
+                        ),
                         if (widget.suppliers.isNotEmpty) ...[
                           const SizedBox(height: 14),
                           Text(

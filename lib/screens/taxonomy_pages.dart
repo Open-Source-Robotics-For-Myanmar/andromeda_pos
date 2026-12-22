@@ -329,15 +329,22 @@ class _BrandsPageState extends State<BrandsPage> {
   }
 
   Future<void> _reload() async {
-    setState(() => _future = widget.service.brands());
+    setState(() {
+      _future = widget.service.brands();
+    });
     await _future;
   }
 
   Future<void> _edit([ProductBrand? existing]) async {
+    final categories = await widget.service.categories();
+    if (!mounted) return;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (context) =>
-          _BrandDialog(service: widget.service, existing: existing),
+      builder: (context) => _BrandDialog(
+        service: widget.service,
+        categories: categories,
+        existing: existing,
+      ),
     );
     if (saved == true) {
       widget.onDataChanged();
@@ -402,7 +409,12 @@ class _BrandsPageState extends State<BrandsPage> {
 }
 
 class _BrandDialog extends StatefulWidget {
-  const _BrandDialog({required this.service, this.existing});
+  const _BrandDialog({
+    required this.service,
+    required this.categories,
+    this.existing,
+  });
+  final List<ProductCategory> categories;
 
   final PosService service;
   final ProductBrand? existing;
@@ -412,6 +424,10 @@ class _BrandDialog extends StatefulWidget {
 }
 
 class _BrandDialogState extends State<_BrandDialog> {
+  late String? _categoryId =
+      widget.categories.any((c) => c.id == widget.existing?.categoryId)
+      ? widget.existing?.categoryId
+      : null;
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _companyController;
@@ -447,6 +463,7 @@ class _BrandDialogState extends State<_BrandDialog> {
       await widget.service.saveBrand(
         existing: widget.existing,
         name: _nameController.text,
+        categoryId: _categoryId ?? '',
         company: _companyController.text,
         note: _noteController.text,
         photo: widget.existing?.photo ?? '',
@@ -477,6 +494,20 @@ class _BrandDialogState extends State<_BrandDialog> {
                 ErrorNotice(message: _error!),
                 const SizedBox(height: 12),
               ],
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                key: const Key('brand-category'),
+                initialValue: _categoryId,
+                decoration: const InputDecoration(labelText: 'Category *'),
+                items: [
+                  for (final c in widget.categories)
+                    DropdownMenuItem(value: c.id, child: Text(c.name)),
+                ],
+                onChanged: (value) => setState(() => _categoryId = value),
+                validator: (value) =>
+                    value == null ? 'Choose a category.' : null,
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 key: const Key('brand-name'),
                 controller: _nameController,

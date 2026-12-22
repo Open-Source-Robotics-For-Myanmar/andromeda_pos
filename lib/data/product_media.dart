@@ -15,3 +15,7 @@ abstract interface class ProductMedia {
   Future<List<String>> cameras();
   Stream<Uint8List> preview(String camera);
 }
+
+abstract interface class DeletableProductMedia {
+  Future<void> deletePhoto(String reference);
+}

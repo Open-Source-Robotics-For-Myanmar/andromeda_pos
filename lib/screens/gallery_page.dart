@@ -53,6 +53,31 @@ class _GalleryPageState extends State<GalleryPage> {
     }
   }
 
+  Future<void> _delete(String photo) async {
+    final media = widget.media;
+    if (media is! DeletableProductMedia) return;
+    final yes = await showConfirmDialog(
+      context,
+      title: 'Delete photo?',
+      message: 'Permanently delete this photo? Products using it will show a missing image until another photo is selected.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (!yes || !mounted) return;
+    try {
+      await (media as DeletableProductMedia).deletePhoto(photo);
+      if (mounted) {
+        setState(() {
+          _photos = widget.media.photos();
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        showPosSnack(context, 'Cannot delete photo: $error', error: true);
+      }
+    }
+  }
+
   void _open(String photo) {
     if (widget.picking) {
       Navigator.of(context).pop(photo);
@@ -91,7 +116,10 @@ class _GalleryPageState extends State<GalleryPage> {
             children: [
               if (widget.picking)
                 Expanded(
-                  child: Text('Choose photo', style: Theme.of(context).textTheme.titleLarge),
+                  child: Text(
+                    'Choose photo',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 )
               else
                 const Spacer(),
@@ -145,10 +173,21 @@ class _GalleryPageState extends State<GalleryPage> {
                       child: GestureDetector(
                         key: ValueKey(photo),
                         onTap: () => _open(photo),
-                        child: ProductPhoto(
-                          photo,
-                          size: 180,
-                          media: widget.media,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ProductPhoto(photo, size: 180, media: widget.media),
+                            if (widget.media is DeletableProductMedia)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: IconButton.filled(
+                                  tooltip: 'Delete photo',
+                                  onPressed: () => _delete(photo),
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     );

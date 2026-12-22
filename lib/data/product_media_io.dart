@@ -11,7 +11,7 @@ import 'product_media.dart';
 
 ProductMedia createProductMedia() => LocalProductMedia();
 
-class LocalProductMedia implements ProductMedia {
+class LocalProductMedia implements ProductMedia, DeletableProductMedia {
   LocalProductMedia({this.dataDirectory});
   final String? dataDirectory;
   late final Future<String> _base = dataDirectory == null
@@ -20,6 +20,17 @@ class LocalProductMedia implements ProductMedia {
 
   static final _photo = RegExp(r'^gallery/[a-zA-Z0-9_-]+\.jpg$');
   static final _camera = RegExp(r'^/dev/video[0-9]+$');
+
+  @override
+  Future<void> deletePhoto(String reference) async {
+    if (!_photo.hasMatch(reference)) throw ArgumentError.value(reference);
+    final file = File('${await _base}/$reference');
+    await FileImage(file).evict();
+    if (await FileSystemEntity.type(file.path, followLinks: false) ==
+        FileSystemEntityType.file) {
+      await file.delete();
+    }
+  }
 
   @override
   Future<List<String>> photos() async {
@@ -121,10 +132,10 @@ Stream<Uint8List> cameraFrames(List<String> source) {
         '!',
         'videoscale',
         '!',
-        'video/x-raw,width=[1,960],height=[1,720]',
+        'video/x-raw,pixel-aspect-ratio=1/1',
         '!',
         'jpegenc',
-        'quality=88',
+        'quality=95',
         '!',
         'fdsink',
         'fd=1',

@@ -304,8 +304,10 @@ void main() {
       userId: '1',
       userName: 'Owner',
     );
+    final category = await service.saveCategory(name: "Drinks");
     for (var i = 0; i < 18; i++) {
       await service.saveBrand(
+        categoryId: category.id,
         name: 'Brand $i',
         company: 'My company',
         note: 'Example',

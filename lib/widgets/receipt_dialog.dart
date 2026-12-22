@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'store_logo.dart';
+import '../data/printer_service.dart';
+import 'common_widgets.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
 
@@ -9,22 +11,72 @@ Future<void> showReceiptDialog(
   required Sale sale,
   required List<SaleItem> items,
   required AppSetting setting,
+  PrinterService? printer,
 }) => showDialog<void>(
   context: context,
-  builder: (context) =>
-      _ReceiptDialog(sale: sale, items: items, setting: setting),
+  builder: (context) => _ReceiptDialog(
+    sale: sale,
+    items: items,
+    setting: setting,
+    printer: printer,
+  ),
 );
 
-class _ReceiptDialog extends StatelessWidget {
+class _ReceiptDialog extends StatefulWidget {
   const _ReceiptDialog({
     required this.sale,
     required this.items,
     required this.setting,
+    this.printer,
   });
 
   final Sale sale;
   final List<SaleItem> items;
   final AppSetting setting;
+
+  final PrinterService? printer;
+  @override
+  State<_ReceiptDialog> createState() => _ReceiptDialogState();
+}
+
+class _ReceiptDialogState extends State<_ReceiptDialog> {
+  bool _printing = false;
+  String? _error;
+  String? _result;
+  Sale get sale => widget.sale;
+  List<SaleItem> get items => widget.items;
+  AppSetting get setting => widget.setting;
+  Future<void> _print() async {
+    if (_printing) return;
+    setState(() {
+      _printing = true;
+      _error = null;
+      _result = null;
+    });
+    try {
+      final job = await (widget.printer ?? receiptPrinter).printReceipt(
+        sale,
+        items,
+        setting,
+      );
+      if (mounted) {
+        setState(
+          () => _result = job == null
+              ? 'Voucher submitted to CUPS.'
+              : 'Voucher submitted to CUPS · Job $job',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Could not print voucher. Check Settings → Printer settings.\n$error',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +181,16 @@ class _ReceiptDialog extends StatelessWidget {
                 value: formatCurrency(sale.netTotal),
                 bold: true,
               ),
-              const SizedBox(height: 18),
+              if (_error != null) ErrorNotice(message: _error!),
+              if (_result != null) Text(_result!),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('print-receipt'),
+                onPressed: _printing ? null : _print,
+                icon: const Icon(Icons.print_outlined),
+                label: Text(_printing ? 'Submitting…' : 'Print voucher'),
+              ),
+              const SizedBox(height: 8),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Done'),

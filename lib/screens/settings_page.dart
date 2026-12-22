@@ -6,6 +6,7 @@ import '../data/pos_service.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/floating_keyboard.dart';
 import '../widgets/backup_card.dart';
+import '../widgets/printer_card.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -191,6 +192,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           ? widget.onRestored
                           : null,
                     ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (widget.currentUser.isAdmin) ...[
+                    const PrinterCard(),
                     const SizedBox(height: 14),
                   ],
                   if (!widget.currentUser.isAdmin)

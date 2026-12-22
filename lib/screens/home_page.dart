@@ -48,6 +48,7 @@ class _HomePageState extends State<HomePage> {
   );
   late LocalUser _user = widget.user;
   PosSection _section = PosSection.dashboard;
+  final List<({PosSection section, StockFilter filter})> _backHistory = [];
   int _revision = 0;
   StockFilter _filter = StockFilter.all;
   late Future<String> _message = _loadMessage();
@@ -59,9 +60,26 @@ class _HomePageState extends State<HomePage> {
       .toList(growable: false);
 
   void _select(PosSection section, {StockFilter filter = StockFilter.all}) {
+    if (!mounted || !_visibleSections.contains(section)) return;
+    final nextFilter = section == PosSection.products
+        ? filter
+        : StockFilter.all;
+    if (_section == section && _filter == nextFilter) return;
+    FocusScope.of(context).unfocus();
     setState(() {
+      _backHistory.add((section: _section, filter: _filter));
       _section = section;
-      _filter = filter;
+      _filter = nextFilter;
+    });
+  }
+
+  void _goBack() {
+    if (_backHistory.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      final previous = _backHistory.removeLast();
+      _section = previous.section;
+      _filter = previous.filter;
     });
   }
 
@@ -128,7 +146,7 @@ class _HomePageState extends State<HomePage> {
         onDataChanged: _onDataChanged,
       ),
       PosSection.products => ProductsPage(
-        key: const ValueKey('section-products'),
+        key: ValueKey('section-products-${_filter.name}'),
         initialFilter: _filter,
         service: _service,
         onDataChanged: _onDataChanged,
@@ -181,8 +199,10 @@ class _HomePageState extends State<HomePage> {
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 960 && size.height >= 760;
     final sections = _visibleSections;
+    _backHistory.removeWhere((entry) => !sections.contains(entry.section));
     if (!sections.contains(_section)) {
       _section = PosSection.dashboard;
+      _filter = StockFilter.all;
     }
     final message = FutureBuilder<String>(
       future: _message,
@@ -209,6 +229,14 @@ class _HomePageState extends State<HomePage> {
         titleSpacing: 8,
         title: Row(
           children: [
+            IconButton(
+              key: const Key('navigation-back'),
+              tooltip: _backHistory.isEmpty
+                  ? 'Back'
+                  : 'Back to ${_backHistory.last.section.label}',
+              onPressed: _backHistory.isEmpty ? null : _goBack,
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
             if (size.width >= 450) ...[
               const StoreLogo(width: 52),
               const SizedBox(width: 10),
@@ -281,8 +309,7 @@ class _HomePageState extends State<HomePage> {
           ? null
           : Drawer(
               child: SafeArea(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
@@ -304,21 +331,27 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const Divider(height: 1),
                     const SizedBox(height: 8),
-                    for (final section in sections)
-                      ListTile(
-                        key: Key('nav-${section.name}'),
-                        selected: section == _section,
-                        leading: Icon(
-                          section == _section
-                              ? section.selectedIcon
-                              : section.icon,
-                        ),
-                        title: Text(section.label),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          _select(section);
-                        },
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          for (final section in sections)
+                            ListTile(
+                              key: Key('nav-${section.name}'),
+                              selected: section == _section,
+                              leading: Icon(
+                                section == _section
+                                    ? section.selectedIcon
+                                    : section.icon,
+                              ),
+                              title: Text(section.label),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                _select(section);
+                              },
+                            ),
+                        ],
                       ),
+                    ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.logout_rounded),

@@ -23,6 +23,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: ReceiptLatin
+      fonts:
+        - asset: assets/fonts/RobotoReceipt-Regular.ttf
     - family: NotoSansMyanmar
       fonts:
         - asset: assets/fonts/NotoSansMyanmarUI-Regular.otf

@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'test_helpers.dart';
 
 void main() {
-
   testWidgets('cashier navigation adds product and completes checkout', (
     tester,
   ) async {
@@ -40,11 +39,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildPosTheme(),
-        home: HomePage(
-          repository: repository,
-          user: owner,
-          onSignOut: () {},
-        ),
+        home: HomePage(repository: repository, user: owner, onSignOut: () {}),
       ),
     );
     await tester.pumpAndSettle();
@@ -89,11 +84,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildPosTheme(),
-        home: HomePage(
-          repository: repository,
-          user: owner,
-          onSignOut: () {},
-        ),
+        home: HomePage(repository: repository, user: owner, onSignOut: () {}),
       ),
     );
     await tester.pumpAndSettle();
@@ -106,6 +97,18 @@ void main() {
 
     await tester.tap(find.byTooltip('Open navigation'));
     await tester.pumpAndSettle();
+    final header = find.text('Andromeda POS');
+    final headerTop = tester.getTopLeft(header);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('nav-expenses')),
+      120,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(header), headerTop);
     await tester.tap(find.byKey(const Key('nav-expenses')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('add-expense-button')), findsOneWidget);

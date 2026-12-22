@@ -58,12 +58,16 @@ class PosService {
   Future<ProductBrand> saveBrand({
     ProductBrand? existing,
     required String name,
+    String categoryId = '',
     String company = '',
     String note = '',
     String photo = '',
   }) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) throw const PosException('Brand name is required.');
+    if (!(await categories()).any((c) => c.id == categoryId)) {
+      throw const PosException('Choose a category for this brand.');
+    }
     final all = await brands();
     if (all.any(
       (item) =>
@@ -76,13 +80,23 @@ class PosService {
     final brand = ProductBrand(
       id: existing?.id ?? newDocumentId(),
       name: cleanName,
+      categoryId: categoryId,
       company: company.trim(),
       note: note.trim(),
       photo: photo.trim(),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     );
-    await _repository.save('brands', brand.toDocument());
+    final updates = (await products())
+        .where((p) => p.brandId == brand.id)
+        .map((p) => p.copyWith(categoryIds: [categoryId]).toDocument())
+        .toList();
+    await _repository.applyChanges(
+      upserts: {
+        'brands': [brand.toDocument()],
+        if (updates.isNotEmpty) 'products': updates,
+      },
+    );
     return brand;
   }
 
@@ -126,6 +140,9 @@ class PosService {
   }
 
   Future<void> deleteCategory(String id) async {
+    if ((await brands()).any((b) => b.categoryId == id)) {
+      throw const PosException('This category is used by a brand.');
+    }
     final products = await this.products();
     if (products.any((product) => product.categoryIds.contains(id))) {
       throw const PosException(
@@ -211,12 +228,27 @@ class PosService {
     int initialStock = 0,
   }) async {
     final cleanName = name.trim();
-    if (cleanName.isEmpty) throw const PosException('Product name is required.');
+    if (cleanName.isEmpty) {
+      throw const PosException('Product name is required.');
+    }
     if (!actualPrice.isFinite || !salePrice.isFinite) {
       throw const PosException('Enter valid prices.');
     }
     if (actualPrice < 0 || salePrice < 0) {
       throw const PosException('Prices cannot be negative.');
+    }
+    if (brandId.isNotEmpty) {
+      final selected = (await brands())
+          .where((b) => b.id == brandId)
+          .firstOrNull;
+      if (selected == null ||
+          selected.categoryId.isEmpty ||
+          categoryIds.length != 1 ||
+          categoryIds.single != selected.categoryId) {
+        throw const PosException(
+          'Choose a brand belonging to the selected category.',
+        );
+      }
     }
     final cleanUnit = unit.trim();
     if (cleanUnit.isEmpty) throw const PosException('Unit is required.');
@@ -268,7 +300,9 @@ class PosService {
       upserts: {
         'products': [product.toDocument()],
         if (movements.isNotEmpty)
-          'stock_movements': movements.map((item) => item.toDocument()).toList(),
+          'stock_movements': movements
+              .map((item) => item.toDocument())
+              .toList(),
       },
     );
     return product;
@@ -407,7 +441,9 @@ class PosService {
     for (final entry in quantities.entries) {
       final product = productsById[entry.key];
       if (product == null) {
-        throw const PosException('One of the selected products no longer exists.');
+        throw const PosException(
+          'One of the selected products no longer exists.',
+        );
       }
       final quantity = entry.value;
       if (quantity > product.totalStock) {
@@ -488,9 +524,11 @@ class PosService {
         '${now.month.toString().padLeft(2, '0')}'
         '${now.day.toString().padLeft(2, '0')}';
     final used = existing.map((sale) => sale.voucherNumber).toSet();
-    var sequence = existing
-        .where((sale) => sale.voucherNumber.startsWith('POS-$stamp-'))
-        .length + 1;
+    var sequence =
+        existing
+            .where((sale) => sale.voucherNumber.startsWith('POS-$stamp-'))
+            .length +
+        1;
     while (true) {
       final candidate = 'POS-$stamp-${sequence.toString().padLeft(4, '0')}';
       if (!used.contains(candidate)) return candidate;

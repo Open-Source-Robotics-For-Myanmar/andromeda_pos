@@ -42,7 +42,7 @@ class ProductPhoto extends StatelessWidget {
                       null,
                       image,
                     ),
-                    fit: size == null ? BoxFit.contain : BoxFit.cover,
+                    fit: BoxFit.contain,
                     errorBuilder: (_, _, _) => placeholder,
                   );
                 },
