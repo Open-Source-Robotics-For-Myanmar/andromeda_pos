@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/local_auth_service.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 
 class UsersPage extends StatefulWidget {
@@ -57,6 +58,7 @@ class _UsersPageState extends State<UsersPage> {
           );
         }
         if (!snapshot.hasData) return const LoadingView();
+        final compact = useCompactLayout(context);
         final users = snapshot.data!;
         final scheme = Theme.of(context).colorScheme;
         return RecordsPanel(
@@ -76,7 +78,7 @@ class _UsersPageState extends State<UsersPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: compact ? 10 : 18),
           ],
           body: RecordList(
             count: users.length,
@@ -232,12 +234,16 @@ class _UserDialogState extends State<_UserDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final isEdit = widget.existing != null;
     return Dialog(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 660),
+        constraints: BoxConstraints(
+          maxWidth: 500,
+          maxHeight: compact ? MediaQuery.sizeOf(context).height - 20 : 660,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(compact ? 16 : 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

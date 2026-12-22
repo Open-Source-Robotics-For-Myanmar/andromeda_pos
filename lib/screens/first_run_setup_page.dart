@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/layout.dart';
 import '../widgets/store_logo.dart';
 import '../auth/local_auth_service.dart';
 
@@ -67,13 +68,22 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final compact = useCompactLayout(context);
             final wide = constraints.maxWidth >= 900;
-            final padding = constraints.maxWidth < 420 ? 20.0 : 32.0;
+            final padding = constraints.maxWidth < 420
+                ? 20.0
+                : compact
+                ? 24.0
+                : 32.0;
+            final verticalPadding = compact ? 12.0 : 24.0;
             return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: padding, vertical: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: padding,
+                vertical: verticalPadding,
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: (constraints.maxHeight - 48)
+                  minHeight: (constraints.maxHeight - verticalPadding * 2)
                       .clamp(0, double.infinity)
                       .toDouble(),
                 ),
@@ -84,15 +94,18 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                         ? Row(
                             children: [
                               Expanded(child: _intro(context)),
-                              const SizedBox(width: 40),
-                              SizedBox(width: 440, child: _formCard(context)),
+                              SizedBox(width: compact ? 24 : 40),
+                              SizedBox(
+                                width: compact ? 420 : 440,
+                                child: _formCard(context),
+                              ),
                             ],
                           )
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               _brand(context),
-                              const SizedBox(height: 24),
+                              SizedBox(height: compact ? 16 : 24),
                               _formCard(context),
                             ],
                           ),
@@ -107,6 +120,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
   }
 
   Widget _intro(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Padding(
       padding: const EdgeInsets.only(right: 20),
       child: Column(
@@ -114,24 +128,27 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _brand(context),
-          const SizedBox(height: 44),
+          SizedBox(height: compact ? 20 : 44),
           Text(
             'Your POS, ready on this device.',
             style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontSize: 36, height: 1.12),
+                ?.copyWith(fontSize: compact ? 30 : 36, height: 1.12),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: compact ? 8 : 16),
           Text(
             'Create the first owner account. Products, sales, and settings will '
             'be stored locally in a versioned JSON database.',
-            style: Theme.of(context).textTheme.bodyLarge,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              fontSize: compact ? 14 : null,
+              height: compact ? 1.35 : null,
+            ),
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: compact ? 12 : 22),
           const _FeatureHint(
             icon: Icons.cloud_off_outlined,
             label: 'Works without a network connection',
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: compact ? 8 : 12),
           const _FeatureHint(
             icon: Icons.data_object_rounded,
             label: 'Data is stored on this device',
@@ -168,14 +185,15 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
   }
 
   Widget _formCard(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(compact ? 20 : 24),
         side: const BorderSide(color: Color(0xFFE6ECE9)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: EdgeInsets.all(compact ? 20 : 28),
         child: Form(
           key: _formKey,
           child: Column(
@@ -187,12 +205,12 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: compact ? 4 : 8),
               Text(
                 'This account will have owner permissions on this device.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 22),
+              SizedBox(height: compact ? 12 : 22),
               TextFormField(
                 key: const Key('owner-name'),
                 controller: _nameController,
@@ -206,7 +224,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                     ? 'Enter the owner name'
                     : null,
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: compact ? 9 : 14),
               TextFormField(
                 key: const Key('owner-username'),
                 controller: _usernameController,
@@ -217,7 +235,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                   prefixIcon: Icon(Icons.alternate_email),
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               TextFormField(
                 key: const Key('owner-email'),
                 controller: _emailController,
@@ -235,7 +253,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: compact ? 9 : 14),
               TextFormField(
                 key: const Key('owner-password'),
                 controller: _passwordController,
@@ -258,7 +276,7 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                     ? 'Use at least 8 characters'
                     : null,
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: compact ? 9 : 14),
               TextFormField(
                 key: const Key('owner-password-confirmation'),
                 controller: _confirmationController,
@@ -274,14 +292,14 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
                     : null,
               ),
               if (_errorMessage != null) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: compact ? 8 : 14),
                 Text(
                   _errorMessage!,
                   key: const Key('setup-error'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
-              const SizedBox(height: 22),
+              SizedBox(height: compact ? 12 : 22),
               FilledButton(
                 key: const Key('create-owner'),
                 onPressed: _isSaving ? null : _createAccount,

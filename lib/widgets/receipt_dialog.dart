@@ -5,6 +5,7 @@ import '../data/printer_service.dart';
 import 'common_widgets.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 
 Future<void> showReceiptDialog(
   BuildContext context, {
@@ -81,19 +82,23 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final compact = useCompactLayout(context);
     return Dialog(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: compact ? MediaQuery.sizeOf(context).height - 20 : 720,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(compact ? 16 : 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  const StoreLogo(width: 58),
-                  const SizedBox(width: 10),
+                  StoreLogo(width: compact ? 46 : 58),
+                  SizedBox(width: compact ? 8 : 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +121,7 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
                   ),
                 ],
               ),
-              const Divider(height: 24),
+              Divider(height: compact ? 14 : 24),
               Wrap(
                 spacing: 20,
                 runSpacing: 6,
@@ -137,7 +142,7 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
                 ' · ${formatDateTime(sale.createdAt)}',
                 style: theme.textTheme.bodySmall,
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               const Divider(),
               Flexible(
                 child: SingleChildScrollView(
@@ -145,7 +150,9 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
                     children: [
                       for (final item in items)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          padding: EdgeInsets.symmetric(
+                            vertical: compact ? 4 : 7,
+                          ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -183,14 +190,14 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
               ),
               if (_error != null) ErrorNotice(message: _error!),
               if (_result != null) Text(_result!),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               OutlinedButton.icon(
                 key: const Key('print-receipt'),
                 onPressed: _printing ? null : _print,
                 icon: const Icon(Icons.print_outlined),
                 label: Text(_printing ? 'Submitting…' : 'Print voucher'),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: compact ? 4 : 8),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Done'),

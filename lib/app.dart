@@ -7,7 +7,11 @@ import 'screens/first_run_setup_page.dart';
 import 'screens/home_page.dart';
 import 'screens/login_page.dart';
 import 'theme.dart';
+import 'utils/layout.dart';
 import 'widgets/floating_keyboard.dart';
+
+final _posTheme = buildPosTheme();
+final _compactPosTheme = buildPosTheme(compact: true);
 
 class AndromedaPosApp extends StatefulWidget {
   const AndromedaPosApp({required this.repository, this.backups, super.key});
@@ -44,9 +48,14 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
     return MaterialApp(
       title: 'Andromeda POS',
       debugShowCheckedModeBanner: false,
-      theme: buildPosTheme(),
-      builder: (context, child) =>
-          FloatingKeyboardHost(child: child ?? const SizedBox.shrink()),
+      theme: _posTheme,
+      builder: (context, child) {
+        final compact = useCompactLayout(context);
+        return Theme(
+          data: compact ? _compactPosTheme : _posTheme,
+          child: FloatingKeyboardHost(child: child ?? const SizedBox.shrink()),
+        );
+      },
       home: FutureBuilder<bool>(
         future: _hasUsers,
         builder: (context, snapshot) {

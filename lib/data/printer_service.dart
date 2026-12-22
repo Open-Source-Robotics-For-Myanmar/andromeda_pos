@@ -9,6 +9,8 @@ import 'printer_platform_stub.dart'
     if (dart.library.io) 'printer_platform_io.dart'
     as platform;
 
+const defaultPrinterUrl = 'ipp://127.0.0.1:631/printers/XPrinter80';
+
 final receiptPrinter = PrinterService(
   platform.printerStorage(),
   platform.submitPrint,
@@ -21,7 +23,7 @@ typedef PrintSender = Future<int?> Function(
 );
 
 class PrinterConfig {
-  const PrinterConfig({this.url = '', this.paperMm = 80});
+  const PrinterConfig({this.url = defaultPrinterUrl, this.paperMm = 80});
   final String url;
   final int paperMm;
 
@@ -35,7 +37,7 @@ class PrinterConfig {
         uri.hasFragment ||
         !RegExp(r'^/(printers|classes)/[^/]+/?$').hasMatch(uri.path)) {
       throw const FormatException(
-        'Enter a CUPS printer URL, for example ipp://192.168.1.10:631/printers/XP80.',
+        'Enter a CUPS printer URL, for example $defaultPrinterUrl.',
       );
     }
     if (paperMm != 58 && paperMm != 80) {

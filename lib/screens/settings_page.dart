@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/local_auth_service.dart';
 import '../data/backup_service.dart';
 import '../data/pos_service.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/floating_keyboard.dart';
 import '../widgets/backup_card.dart';
@@ -150,8 +151,14 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const LoadingView();
+    final compact = useCompactLayout(context);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
+      padding: EdgeInsets.fromLTRB(
+        compact ? 16 : 20,
+        compact ? 10 : 22,
+        compact ? 16 : 20,
+        compact ? 18 : 36,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1040),
@@ -160,6 +167,14 @@ class _SettingsPageState extends State<SettingsPage> {
               final wide = constraints.maxWidth >= 840;
               final keyboard = FloatingKeyboardHost.enabledOf(context);
               final backups = widget.backups;
+              final isAdmin = widget.currentUser.isAdmin;
+              final backupCard = backups == null
+                  ? null
+                  : BackupCard(
+                      service: backups,
+                      onRestored: isAdmin ? widget.onRestored : null,
+                    );
+              final printerCard = isAdmin ? const PrinterCard() : null;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -183,20 +198,25 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: compact ? 10 : 14),
                   ],
-                  if (backups != null) ...[
-                    BackupCard(
-                      service: backups,
-                      onRestored: widget.currentUser.isAdmin
-                          ? widget.onRestored
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  if (widget.currentUser.isAdmin) ...[
-                    const PrinterCard(),
-                    const SizedBox(height: 14),
+                  if (backupCard != null || printerCard != null) ...[
+                    if (wide && backupCard != null && printerCard != null)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: backupCard),
+                          SizedBox(width: compact ? 12 : 18),
+                          Expanded(child: printerCard),
+                        ],
+                      )
+                    else ...[
+                      ?backupCard,
+                      if (backupCard != null && printerCard != null)
+                        SizedBox(height: compact ? 10 : 14),
+                      ?printerCard,
+                    ],
+                    SizedBox(height: compact ? 10 : 14),
                   ],
                   if (!widget.currentUser.isAdmin)
                     _buildPasswordCard(context)
@@ -205,13 +225,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 3, child: _buildStoreCard(context)),
-                        const SizedBox(width: 18),
+                        SizedBox(width: compact ? 12 : 18),
                         Expanded(flex: 2, child: _buildPasswordCard(context)),
                       ],
                     )
                   else ...[
                     _buildStoreCard(context),
-                    const SizedBox(height: 18),
+                    SizedBox(height: compact ? 12 : 18),
                     _buildPasswordCard(context),
                   ],
                 ],
@@ -224,10 +244,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildStoreCard(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Card(
       elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: adaptiveCardPadding(context),
         child: Form(
           key: _settingsFormKey,
           child: Column(
@@ -242,10 +263,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Shown on receipts and around the cashier screen.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 10 : 16),
               if (_settingsError != null) ...[
                 ErrorNotice(message: _settingsError!),
-                const SizedBox(height: 12),
+                SizedBox(height: compact ? 8 : 12),
               ],
               TextFormField(
                 key: const Key('setting-name'),
@@ -255,20 +276,20 @@ class _SettingsPageState extends State<SettingsPage> {
                     ? 'Enter a store name.'
                     : null,
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               TextFormField(
                 key: const Key('setting-phone'),
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(labelText: 'Phone'),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               TextFormField(
                 controller: _addressController,
                 maxLines: 2,
                 decoration: const InputDecoration(labelText: 'Address'),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               TextFormField(
                 key: const Key('setting-marquee'),
                 controller: _marqueeController,
@@ -277,7 +298,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   helperText: 'Leave blank to turn off the message.',
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: compact ? 12 : 18),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
@@ -295,10 +316,11 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildPasswordCard(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Card(
       elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: adaptiveCardPadding(context),
         child: Form(
           key: _passwordFormKey,
           child: Column(
@@ -313,10 +335,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Signed in as ${widget.currentUser.email}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 10 : 16),
               if (_passwordError != null) ...[
                 ErrorNotice(message: _passwordError!),
-                const SizedBox(height: 12),
+                SizedBox(height: compact ? 8 : 12),
               ],
               TextFormField(
                 key: const Key('current-password'),
@@ -329,7 +351,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ? 'Enter your current password.'
                     : null,
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               TextFormField(
                 key: const Key('new-password'),
                 controller: _newPasswordController,
@@ -342,7 +364,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               TextFormField(
                 key: const Key('confirm-new-password'),
                 controller: _confirmPasswordController,
@@ -354,7 +376,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ? 'Passwords do not match.'
                     : null,
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: compact ? 12 : 18),
               FilledButton.icon(
                 key: const Key('change-password-button'),
                 onPressed: _changingPassword ? null : _changePassword,

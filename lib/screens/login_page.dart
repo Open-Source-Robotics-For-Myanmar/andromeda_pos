@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/layout.dart';
 import '../widgets/store_logo.dart';
 import '../auth/local_auth_service.dart';
 
@@ -60,16 +61,22 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final compact = useCompactLayout(context);
             final isWide = constraints.maxWidth >= 900;
-            final horizontalPadding = constraints.maxWidth < 420 ? 20.0 : 32.0;
+            final horizontalPadding = constraints.maxWidth < 420
+                ? 20.0
+                : compact
+                ? 24.0
+                : 32.0;
+            final verticalPadding = compact ? 12.0 : 24.0;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPadding,
-                vertical: 24,
+                vertical: verticalPadding,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: (constraints.maxHeight - 48)
+                  minHeight: (constraints.maxHeight - verticalPadding * 2)
                       .clamp(0, double.infinity)
                       .toDouble(),
                 ),
@@ -90,11 +97,12 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _wideLayout(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Row(
       children: [
         Expanded(child: _welcomePanel(context)),
-        const SizedBox(width: 44),
-        SizedBox(width: 420, child: _loginCard(context)),
+        SizedBox(width: compact ? 24 : 44),
+        SizedBox(width: compact ? 380 : 420, child: _loginCard(context)),
       ],
     );
   }
@@ -104,13 +112,14 @@ class _LoginPageState extends State<LoginPage> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _brandMark(context),
-        const SizedBox(height: 28),
+        SizedBox(height: useCompactLayout(context) ? 16 : 28),
         _loginCard(context),
       ],
     );
   }
 
   Widget _welcomePanel(BuildContext context) {
+    final compact = useCompactLayout(context);
     final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 20),
@@ -119,19 +128,21 @@ class _LoginPageState extends State<LoginPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _brandMark(context),
-          const SizedBox(height: 48),
+          SizedBox(height: compact ? 22 : 48),
           Text(
             'A calmer way to run your shop.',
             style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontSize: 38, height: 1.12),
+                ?.copyWith(fontSize: compact ? 30 : 38, height: 1.12),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: compact ? 10 : 18),
           Text(
             'Sign in to manage sales, inventory, and daily operations from one place.',
-            style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(fontSize: 17),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              fontSize: compact ? 15 : 17,
+              height: compact ? 1.35 : null,
+            ),
           ),
-          const SizedBox(height: 30),
+          SizedBox(height: compact ? 18 : 30),
           Row(
             children: [
               Icon(Icons.touch_app_rounded, color: colors.primary),
@@ -176,15 +187,16 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _loginCard(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Card(
       elevation: 0,
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(compact ? 20 : 24),
         side: const BorderSide(color: Color(0xFFE6ECE9)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: EdgeInsets.all(compact ? 20 : 28),
         child: Form(
           key: _formKey,
           child: Column(
@@ -196,12 +208,12 @@ class _LoginPageState extends State<LoginPage> {
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: compact ? 4 : 8),
               Text(
                 'Sign in with your POS account to continue.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 26),
+              SizedBox(height: compact ? 14 : 26),
               TextFormField(
                 key: const Key('email'),
                 controller: _emailController,
@@ -220,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 10 : 16),
               TextFormField(
                 key: const Key('password'),
                 controller: _passwordController,
@@ -252,7 +264,7 @@ class _LoginPageState extends State<LoginPage> {
                 },
               ),
               if (_errorMessage != null) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: compact ? 10 : 16),
                 Semantics(
                   liveRegion: true,
                   child: Text(
@@ -264,7 +276,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
+              SizedBox(height: compact ? 14 : 24),
               FilledButton(
                 key: const Key('sign-in'),
                 onPressed: _isSubmitting ? null : _signIn,

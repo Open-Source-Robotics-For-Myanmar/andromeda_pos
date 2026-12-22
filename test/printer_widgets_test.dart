@@ -50,6 +50,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       final field = find.byKey(const Key('printer-url'));
+      expect(
+        tester.widget<TextFormField>(field).controller?.text,
+        defaultPrinterUrl,
+      );
       await tester.enterText(field, 'http://localhost:631');
       await tester.tap(find.byKey(const Key('save-printer')));
       await tester.pumpAndSettle();

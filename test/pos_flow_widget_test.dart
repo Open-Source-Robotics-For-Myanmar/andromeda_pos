@@ -48,6 +48,10 @@ void main() {
     await tester.tap(find.text('Point of Sale').first);
     await tester.pumpAndSettle();
     expect(find.text('Current order'), findsOneWidget);
+    expect(find.byKey(const Key('pos-catalog-panel')), findsOneWidget);
+    expect(find.byKey(const Key('pos-order-panel')), findsOneWidget);
+    expect(find.byKey(const Key('pos-number-panel')), findsOneWidget);
+    expect(find.byKey(const Key('pos-grouped-keypad')), findsOneWidget);
 
     await tester.tap(find.text('Tea'));
     await tester.pump();

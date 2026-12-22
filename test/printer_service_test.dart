@@ -40,6 +40,9 @@ void main() {
     final storage = MemoryJsonStorage();
     Future<int?> sender(Uri uri, Uint8List bytes, String title) async => 42;
     final service = PrinterService(Future.value(storage), sender);
+    final defaults = await service.load();
+    expect(defaults.url, defaultPrinterUrl);
+    expect(defaults.printerUri.toString(), defaultPrinterUrl);
     for (final url in [
       '',
       'http://localhost:631',

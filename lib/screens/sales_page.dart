@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/pos_service.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/receipt_dialog.dart';
 
@@ -101,6 +102,7 @@ class _SalesPageState extends State<SalesPage> {
           );
         }
         if (!snapshot.hasData) return const LoadingView();
+        final compact = useCompactLayout(context);
         final data = snapshot.data!;
         final filtered = data.sales
             .where((sale) => _inPeriod(sale.createdAt))
@@ -140,10 +142,10 @@ class _SalesPageState extends State<SalesPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
             Wrap(
-              spacing: 12,
-              runSpacing: 10,
+              spacing: compact ? 8 : 12,
+              runSpacing: compact ? 8 : 10,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SegmentedButton<SalesPeriod>(
@@ -196,7 +198,7 @@ class _SalesPageState extends State<SalesPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
             MetricStrip(
               count: 4,
               builder: (context, index) {
@@ -232,13 +234,15 @@ class _SalesPageState extends State<SalesPage> {
                 };
               },
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: compact ? 12 : 18),
           ],
           body: RecordList(
             count: filtered.length,
-            empty: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 36),
-              child: EmptyHint(
+            empty: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: useCompactLayout(context) ? 20 : 36,
+              ),
+              child: const EmptyHint(
                 icon: Icons.receipt_long_outlined,
                 title: 'No sales in this period',
                 message: 'Complete a checkout or pick another date range.',

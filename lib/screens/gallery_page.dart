@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/product_media.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/product_photo.dart';
 
@@ -107,8 +108,9 @@ class _GalleryPageState extends State<GalleryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(compact ? 10 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -137,7 +139,7 @@ class _GalleryPageState extends State<GalleryPage> {
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: compact ? 8 : 16),
           Expanded(
             child: FutureBuilder<List<String>>(
               future: _photos,
@@ -159,10 +161,10 @@ class _GalleryPageState extends State<GalleryPage> {
                   );
                 }
                 return GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 180,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: compact ? 150 : 180,
+                    crossAxisSpacing: compact ? 8 : 12,
+                    mainAxisSpacing: compact ? 8 : 12,
                   ),
                   itemCount: photos.length,
                   itemBuilder: (context, index) {
@@ -176,7 +178,11 @@ class _GalleryPageState extends State<GalleryPage> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            ProductPhoto(photo, size: 180, media: widget.media),
+                            ProductPhoto(
+                              photo,
+                              size: compact ? 150 : 180,
+                              media: widget.media,
+                            ),
                             if (widget.media is DeletableProductMedia)
                               Positioned(
                                 top: 2,
@@ -273,12 +279,16 @@ class _CameraDialogState extends State<_CameraDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     return Dialog(
-      insetPadding: const EdgeInsets.all(12),
+      insetPadding: EdgeInsets.all(compact ? 8 : 12),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760, maxHeight: 650),
+        constraints: BoxConstraints(
+          maxWidth: 760,
+          maxHeight: compact ? MediaQuery.sizeOf(context).height - 20 : 650,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(compact ? 8 : 12),
           child: StreamBuilder<Uint8List>(
             key: ObjectKey(_frames),
             stream: _frames,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/pos_service.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/receipt_dialog.dart';
@@ -200,10 +201,20 @@ class _CashierPageState extends State<CashierPage> {
         }
         return LayoutBuilder(
           builder: (context, constraints) {
+            final compact = useCompactLayout(context);
             final wide = constraints.maxWidth >= 900;
+            final groupedSalePanel = wide;
             final catalog = _buildCatalog(context, data);
-            final cart = _buildCart(context, productsById);
-            final numberPad = _buildNumberPad(context, productsById);
+            final cart = _buildCart(
+              context,
+              productsById,
+              compactPos: groupedSalePanel,
+            );
+            final numberPad = _buildNumberPad(
+              context,
+              productsById,
+              compactPos: groupedSalePanel,
+            );
             if (!wide) {
               return DefaultTabController(
                 length: 3,
@@ -229,6 +240,47 @@ class _CashierPageState extends State<CashierPage> {
                 ),
               );
             }
+            if (groupedSalePanel) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 7,
+                    child: Padding(
+                      key: const Key('pos-catalog-panel'),
+                      padding: const EdgeInsets.all(8),
+                      child: catalog,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 8, 8, 8),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: Padding(
+                              key: const Key('pos-order-panel'),
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: cart,
+                            ),
+                          ),
+                          Expanded(
+                            flex: 5,
+                            child: Padding(
+                              key: const Key('pos-number-panel'),
+                              padding: const EdgeInsets.only(top: 4),
+                              child: numberPad,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -236,7 +288,7 @@ class _CashierPageState extends State<CashierPage> {
                   flex: 5,
                   child: Padding(
                     key: const Key('pos-catalog-panel'),
-                    padding: const EdgeInsets.all(10),
+                    padding: EdgeInsets.all(compact ? 8 : 10),
                     child: catalog,
                   ),
                 ),
@@ -244,8 +296,8 @@ class _CashierPageState extends State<CashierPage> {
                   flex: 3,
                   child: Padding(
                     key: const Key('pos-order-panel'),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
+                    padding: EdgeInsets.symmetric(
+                      vertical: compact ? 8 : 10,
                       horizontal: 4,
                     ),
                     child: cart,
@@ -255,7 +307,7 @@ class _CashierPageState extends State<CashierPage> {
                   flex: 2,
                   child: Padding(
                     key: const Key('pos-number-panel'),
-                    padding: const EdgeInsets.all(10),
+                    padding: EdgeInsets.all(compact ? 8 : 10),
                     child: numberPad,
                   ),
                 ),
@@ -268,6 +320,7 @@ class _CashierPageState extends State<CashierPage> {
   }
 
   Widget _buildCatalog(BuildContext context, _CashierData data) {
+    final compact = useCompactLayout(context);
     final query = _search.trim().toLowerCase();
     final filtered = data.products.where((product) {
       final matchesSearch =
@@ -287,7 +340,7 @@ class _CashierPageState extends State<CashierPage> {
               '${data.products.length} products · '
               '${data.products.where((p) => p.totalStock > 0).length} available',
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: compact ? 8 : 14),
         TextField(
           key: const Key('cashier-search'),
           controller: _searchController,
@@ -308,13 +361,13 @@ class _CashierPageState extends State<CashierPage> {
           ),
         ),
         if (data.categories.isNotEmpty) ...[
-          const SizedBox(height: 10),
+          SizedBox(height: compact ? 6 : 10),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: EdgeInsets.only(right: compact ? 6 : 8),
                   child: ChoiceChip(
                     label: const Text('All'),
                     selected: _categoryId == null,
@@ -323,7 +376,7 @@ class _CashierPageState extends State<CashierPage> {
                 ),
                 for (final category in data.categories)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.only(right: compact ? 6 : 8),
                     child: ChoiceChip(
                       label: Text(category.name),
                       selected: _categoryId == category.id,
@@ -338,7 +391,7 @@ class _CashierPageState extends State<CashierPage> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
+        SizedBox(height: compact ? 8 : 14),
         Expanded(
           child: filtered.isEmpty
               ? const EmptyHint(
@@ -348,13 +401,13 @@ class _CashierPageState extends State<CashierPage> {
                 )
               : GridView.builder(
                   key: const Key('cashier-product-grid'),
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: EdgeInsets.only(bottom: compact ? 8 : 12),
                   itemCount: filtered.length,
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 230,
-                    mainAxisExtent: 146,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: compact ? 210 : 230,
+                    mainAxisExtent: compact ? 126 : 146,
+                    crossAxisSpacing: compact ? 10 : 12,
+                    mainAxisSpacing: compact ? 10 : 12,
                   ),
                   itemBuilder: (context, index) {
                     final product = filtered[index];
@@ -371,12 +424,28 @@ class _CashierPageState extends State<CashierPage> {
     );
   }
 
-  Widget _buildNumberPad(BuildContext context, Map<String, Product> products) {
+  Widget _buildNumberPad(
+    BuildContext context,
+    Map<String, Product> products, {
+    bool compactPos = false,
+  }) {
+    final compact = useCompactLayout(context);
     final product = products[_selectedId];
     final text = _quantityDraft ?? '${_cart[_selectedId] ?? 0}';
     final quantity = int.tryParse(text);
     final valid =
         product != null && quantity != null && quantity <= product.totalStock;
+    if (compactPos) {
+      return _buildGroupedNumberPad(
+        context,
+        products,
+        product: product,
+        text: text,
+        quantity: quantity,
+        valid: valid,
+        compact: compact,
+      );
+    }
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -384,7 +453,7 @@ class _CashierPageState extends State<CashierPage> {
         builder: (context, constraints) {
           return SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(compact ? 6 : 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -392,7 +461,7 @@ class _CashierPageState extends State<CashierPage> {
                     'Quantity',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 4 : 8),
                   Text(
                     product?.name ?? 'Select an item in the order',
                     maxLines: 2,
@@ -403,9 +472,9 @@ class _CashierPageState extends State<CashierPage> {
                       'Available · ${product.totalStock} ${product.unit}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: compact ? 6 : 10),
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: EdgeInsets.all(compact ? 6 : 8),
                     decoration: BoxDecoration(
                       color: Theme.of(context)
                           .colorScheme
@@ -416,13 +485,13 @@ class _CashierPageState extends State<CashierPage> {
                       text.isEmpty ? '—' : text,
                       key: const Key('quantity-display'),
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 28,
+                      style: TextStyle(
+                        fontSize: compact ? 24 : 28,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 5 : 8),
                   for (final row in const [
                     ['7', '8', '9'],
                     ['4', '5', '6'],
@@ -438,7 +507,7 @@ class _CashierPageState extends State<CashierPage> {
                               child: OutlinedButton(
                                 key: Key('quantity-$key'),
                                 style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
+                                  minimumSize: Size(0, compact ? 44 : 48),
                                   padding: EdgeInsets.zero,
                                 ),
                                 onPressed: product == null || _checkingOut
@@ -451,7 +520,9 @@ class _CashierPageState extends State<CashierPage> {
                                       )
                                     : Text(
                                         key == 'clear' ? 'C' : key,
-                                        style: const TextStyle(fontSize: 20),
+                                        style: TextStyle(
+                                          fontSize: compact ? 18 : 20,
+                                        ),
                                       ),
                               ),
                             ),
@@ -471,7 +542,7 @@ class _CashierPageState extends State<CashierPage> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 5 : 8),
                   FilledButton(
                     key: const Key('apply-quantity'),
                     style: FilledButton.styleFrom(
@@ -501,7 +572,184 @@ class _CashierPageState extends State<CashierPage> {
     );
   }
 
-  Widget _buildCart(BuildContext context, Map<String, Product> productsById) {
+  Widget _buildGroupedNumberPad(
+    BuildContext context,
+    Map<String, Product> products, {
+    required Product? product,
+    required String text,
+    required int? quantity,
+    required bool valid,
+    required bool compact,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final canSetQuantity =
+        product != null && quantity != null && valid && _quantityDraft != null;
+    final canCheckout =
+        !_checkingOut && _cart.isNotEmpty && _quantityDraft == null;
+    return Card(
+      key: const Key('pos-grouped-keypad'),
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      child: Padding(
+        padding: EdgeInsets.all(compact ? 6 : 8),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    product?.name ?? 'Select a product',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: compact ? null : 15,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 42),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    key: const Key('quantity-display'),
+                    text.isEmpty ? '—' : text,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: compact ? 17 : 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_quantityDraft != null && !valid)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  quantity == null
+                      ? 'Enter a quantity.'
+                      : 'Quantity exceeds available stock.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.error,
+                    fontSize: compact ? 11 : 13,
+                  ),
+                ),
+              ),
+            SizedBox(height: compact ? 3 : 6),
+            for (final row in const [
+              ['7', '8', '9'],
+              ['4', '5', '6'],
+              ['1', '2', '3'],
+              ['clear', '0', 'backspace'],
+            ])
+              SizedBox(
+                height: compact ? 36 : 48,
+                child: Row(
+                  children: [
+                    for (final key in row)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(1),
+                          child: OutlinedButton(
+                            key: Key('quantity-$key'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: Size.zero,
+                              fixedSize: Size.fromHeight(compact ? 36 : 48),
+                              padding: EdgeInsets.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: product == null || _checkingOut
+                                ? null
+                                : () => _numberKey(key),
+                            child: key == 'backspace'
+                                ? Icon(
+                                    Icons.backspace_outlined,
+                                    size: compact ? 17 : 20,
+                                  )
+                                : Text(
+                                    key == 'clear' ? 'C' : key,
+                                    style: TextStyle(
+                                      fontSize: compact ? 16 : 20,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            SizedBox(height: compact ? 3 : 6),
+            SizedBox(
+              height: compact ? 38 : 48,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('apply-quantity'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        fixedSize: Size.fromHeight(compact ? 38 : 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: !canSetQuantity
+                          ? null
+                          : () => _setQuantity(product, quantity),
+                      child: const Text(
+                        'Set qty',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('checkout-button'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        fixedSize: Size.fromHeight(compact ? 38 : 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: canCheckout
+                          ? () => _checkout(products.values.toList())
+                          : null,
+                      icon: Icon(
+                        Icons.payment_outlined,
+                        size: compact ? 16 : 20,
+                      ),
+                      label: const Text(
+                        'Payment',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCart(
+    BuildContext context,
+    Map<String, Product> productsById, {
+    bool compactPos = false,
+  }) {
     final entries = _cart.entries
         .where((e) => productsById.containsKey(e.key))
         .toList();
@@ -510,11 +758,12 @@ class _CashierPageState extends State<CashierPage> {
       (sum, e) => sum + productsById[e.key]!.salePrice * e.value,
     );
     final count = entries.fold<int>(0, (sum, e) => sum + e.value);
+    final compact = useCompactLayout(context);
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: EdgeInsets.all(compact ? 8 : 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -541,19 +790,40 @@ class _CashierPageState extends State<CashierPage> {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: compact ? 4 : 8),
             Expanded(
               child: entries.isEmpty
-                  ? const EmptyHint(
-                      icon: Icons.shopping_cart_outlined,
-                      title: 'Cart is empty',
-                      message: 'Tap a product to add it to this sale.',
-                    )
+                  ? compactPos
+                        ? const Center(
+                            child: Text(
+                              'Tap a product to add it to this sale.',
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        : const EmptyHint(
+                            icon: Icons.shopping_cart_outlined,
+                            title: 'Cart is empty',
+                            message: 'Tap a product to add it to this sale.',
+                          )
                   : ListView.builder(
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];
                         final product = productsById[entry.key]!;
+                        if (compactPos) {
+                          return _GroupedOrderItem(
+                            product: product,
+                            quantity: entry.value,
+                            selected: _selectedId == product.id,
+                            enabled: !_checkingOut,
+                            dense: compact,
+                            onSelect: () => _selectProduct(product.id),
+                            onDecrease: () =>
+                                _setQuantity(product, entry.value - 1),
+                            onIncrease: () =>
+                                _setQuantity(product, entry.value + 1),
+                          );
+                        }
                         return Material(
                           color: _selectedId == product.id
                               ? Theme.of(context).colorScheme.primaryContainer
@@ -565,7 +835,7 @@ class _CashierPageState extends State<CashierPage> {
                                 ? null
                                 : () => _selectProduct(product.id),
                             child: Padding(
-                              padding: const EdgeInsets.all(8),
+                              padding: EdgeInsets.all(compact ? 6 : 8),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -646,7 +916,7 @@ class _CashierPageState extends State<CashierPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: compact ? 4 : 8),
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: _paymentType,
@@ -659,27 +929,147 @@ class _CashierPageState extends State<CashierPage> {
                   ? null
                   : (v) => setState(() => _paymentType = v!),
             ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('checkout-button'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+            if (!compactPos) ...[
+              SizedBox(height: compact ? 4 : 8),
+              FilledButton.icon(
+                key: const Key('checkout-button'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed:
+                    _checkingOut || entries.isEmpty || _quantityDraft != null
+                    ? null
+                    : () => _checkout(productsById.values.toList()),
+                icon: const Icon(Icons.check_circle_outline_rounded),
+                label: Text(
+                  _checkingOut ? 'Processing…' : 'Checkout',
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              onPressed:
-                  _checkingOut || entries.isEmpty || _quantityDraft != null
-                  ? null
-                  : () => _checkout(productsById.values.toList()),
-              icon: const Icon(Icons.check_circle_outline_rounded),
-              label: Text(
-                _checkingOut ? 'Processing…' : 'Checkout',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class _GroupedOrderItem extends StatelessWidget {
+  const _GroupedOrderItem({
+    required this.product,
+    required this.quantity,
+    required this.selected,
+    required this.enabled,
+    required this.dense,
+    required this.onSelect,
+    required this.onDecrease,
+    required this.onIncrease,
+  });
+
+  final Product product;
+  final int quantity;
+  final bool selected;
+  final bool enabled;
+  final bool dense;
+  final VoidCallback onSelect;
+  final VoidCallback onDecrease;
+  final VoidCallback onIncrease;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: selected ? scheme.primaryContainer : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        key: Key('order-item-${product.id}'),
+        onTap: enabled ? onSelect : null,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: dense ? 6 : 10,
+            vertical: dense ? 3 : 7,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: dense ? 13 : 15,
+                      ),
+                    ),
+                    Text(
+                      '${formatCurrency(product.salePrice)} × $quantity',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: dense ? 11 : 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _quantityControl(
+                context,
+                tooltip: 'Decrease quantity',
+                icon: Icons.remove,
+                onPressed: enabled ? onDecrease : null,
+                dense: dense,
+              ),
+              SizedBox(
+                width: dense ? 30 : 38,
+                child: TextButton(
+                  key: Key('order-quantity-${product.id}'),
+                  onPressed: enabled ? onSelect : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: Size(dense ? 30 : 38, dense ? 32 : 40),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text('$quantity'),
+                ),
+              ),
+              _quantityControl(
+                context,
+                tooltip: 'Increase quantity',
+                icon: Icons.add,
+                onPressed: enabled ? onIncrease : null,
+                dense: dense,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _quantityControl(
+    BuildContext context, {
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required bool dense,
+  }) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    constraints: BoxConstraints.tightFor(
+      width: dense ? 30 : 40,
+      height: dense ? 32 : 40,
+    ),
+    padding: EdgeInsets.zero,
+    visualDensity: VisualDensity.compact,
+    iconSize: dense ? 17 : 20,
+    icon: Icon(icon),
+  );
 }
 
 class _ProductTile extends StatelessWidget {
@@ -695,6 +1085,7 @@ class _ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final scheme = Theme.of(context).colorScheme;
     final disabled = product.totalStock <= 0;
     return Card(
@@ -703,7 +1094,7 @@ class _ProductTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(compact ? 8 : 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

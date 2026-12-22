@@ -5,6 +5,7 @@ import '../data/pos_service.dart';
 import '../models/pos_models.dart';
 import '../navigation.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -76,6 +77,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final compact = useCompactLayout(context);
     return FutureBuilder<_DashboardData>(
       future: _future,
       builder: (context, snapshot) {
@@ -120,7 +122,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 22),
+            SizedBox(height: compact ? 12 : 22),
           ],
           body: ListView(
             children: [
@@ -128,11 +130,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: 6,
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 280,
-                  mainAxisExtent: 112,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: compact ? 260 : 280,
+                  mainAxisExtent: compact ? 94 : 112,
+                  crossAxisSpacing: compact ? 10 : 14,
+                  mainAxisSpacing: compact ? 10 : 14,
                 ),
                 itemBuilder: (context, index) {
                   final scheme = Theme.of(context).colorScheme;
@@ -193,7 +195,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   };
                 },
               ),
-              const SizedBox(height: 22),
+              SizedBox(height: compact ? 14 : 22),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 880;
@@ -218,15 +220,19 @@ class _DashboardPageState extends State<DashboardPage> {
                   }
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [recent, const SizedBox(height: 16), alerts],
+                    children: [
+                      recent,
+                      SizedBox(height: compact ? 12 : 16),
+                      alerts,
+                    ],
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 12 : 16),
               Card(
                 elevation: 0,
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: EdgeInsets.all(compact ? 14 : 18),
                   child: Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -278,7 +284,7 @@ class _RecentSalesCard extends StatelessWidget {
     return Card(
       elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: adaptiveCardPadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -293,11 +299,13 @@ class _RecentSalesCard extends StatelessWidget {
                 TextButton(onPressed: onViewAll, child: const Text('View all')),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: useCompactLayout(context) ? 4 : 8),
             if (sales.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: EmptyHint(
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: useCompactLayout(context) ? 14 : 28,
+                ),
+                child: const EmptyHint(
                   icon: Icons.receipt_long_outlined,
                   title: 'No sales yet',
                   message: 'Open Point of Sale to record the first voucher.',
@@ -347,7 +355,7 @@ class _StockAlertCard extends StatelessWidget {
     return Card(
       elevation: 0,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: adaptiveCardPadding(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -365,11 +373,13 @@ class _StockAlertCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: useCompactLayout(context) ? 4 : 8),
             if (products.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: EmptyHint(
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: useCompactLayout(context) ? 14 : 28,
+                ),
+                child: const EmptyHint(
                   icon: Icons.check_circle_outline_rounded,
                   title: 'Stock levels look healthy',
                   message: 'No products are low or out of stock.',

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/printer_service.dart';
+import '../utils/layout.dart';
 import 'common_widgets.dart';
 
 class PrinterCard extends StatefulWidget {
@@ -87,92 +88,99 @@ class _PrinterCardState extends State<PrinterCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    elevation: 0,
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Printer settings',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Enter the printer queue URL from your Linux CUPS server. Save to use it for sale vouchers. Print Test uses the values shown here.',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('printer-url'),
-              controller: _url,
-              enabled: !_busy && !_loading,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'CUPS printer URL',
-                hintText: 'ipp://192.168.1.10:631/printers/XP80',
+  Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: adaptiveCardPadding(context),
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Printer settings',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              validator: (value) {
-                try {
-                  PrinterConfig(url: value ?? '', paperMm: _paper).printerUri;
-                  return null;
-                } catch (error) {
-                  return 'Enter a full CUPS printer queue URL.';
-                }
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              key: ValueKey('paper-$_paper'),
-              initialValue: _paper,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Receipt paper width',
+              SizedBox(height: compact ? 4 : 8),
+              const Text(
+                'Enter the printer queue URL from your Linux CUPS server. Save to use it for sale vouchers. Print Test uses the values shown here.',
               ),
-              items: const [
-                DropdownMenuItem(value: 58, child: Text('58 mm')),
-                DropdownMenuItem(value: 80, child: Text('80 mm')),
-              ],
-              onChanged: _busy || _loading
-                  ? null
-                  : (v) => setState(() => _paper = v!),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  key: const Key('save-printer'),
-                  onPressed: _busy || _loading ? null : () => _run(test: false),
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Save printer'),
+              SizedBox(height: compact ? 8 : 12),
+              TextFormField(
+                key: const Key('printer-url'),
+                controller: _url,
+                enabled: !_busy && !_loading,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  labelText: 'CUPS printer URL',
+                  hintText: defaultPrinterUrl,
                 ),
-                OutlinedButton.icon(
-                  key: const Key('print-test'),
-                  onPressed: _busy || _loading ? null : () => _run(test: true),
-                  icon: const Icon(Icons.print_outlined),
-                  label: const Text('Print Test'),
+                validator: (value) {
+                  try {
+                    PrinterConfig(url: value ?? '', paperMm: _paper).printerUri;
+                    return null;
+                  } catch (error) {
+                    return 'Enter a full CUPS printer queue URL.';
+                  }
+                },
+              ),
+              SizedBox(height: compact ? 8 : 12),
+              DropdownButtonFormField<int>(
+                key: ValueKey('paper-$_paper'),
+                initialValue: _paper,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Receipt paper width',
                 ),
-              ],
-            ),
-            if (_busy)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: LinearProgressIndicator(),
+                items: const [
+                  DropdownMenuItem(value: 58, child: Text('58 mm')),
+                  DropdownMenuItem(value: 80, child: Text('80 mm')),
+                ],
+                onChanged: _busy || _loading
+                    ? null
+                    : (v) => setState(() => _paper = v!),
               ),
-            if (_message != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: _failed
-                    ? ErrorNotice(message: _message!)
-                    : Text(_message!),
+              SizedBox(height: compact ? 8 : 12),
+              Wrap(
+                spacing: compact ? 8 : 12,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('save-printer'),
+                    onPressed: _busy || _loading
+                        ? null
+                        : () => _run(test: false),
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Save printer'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('print-test'),
+                    onPressed: _busy || _loading
+                        ? null
+                        : () => _run(test: true),
+                    icon: const Icon(Icons.print_outlined),
+                    label: const Text('Print Test'),
+                  ),
+                ],
               ),
-          ],
+              if (_busy)
+                Padding(
+                  padding: EdgeInsets.only(top: compact ? 8 : 12),
+                  child: const LinearProgressIndicator(),
+                ),
+              if (_message != null)
+                Padding(
+                  padding: EdgeInsets.only(top: compact ? 8 : 12),
+                  child: _failed
+                      ? ErrorNotice(message: _message!)
+                      : Text(_message!),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

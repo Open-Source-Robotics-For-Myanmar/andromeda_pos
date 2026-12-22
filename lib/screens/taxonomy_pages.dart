@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/pos_service.dart';
 import '../models/pos_models.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 
 class _TaxonomyItem {
@@ -39,6 +40,7 @@ class _TaxonomyScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final scheme = Theme.of(context).colorScheme;
     return RecordsPanel(
       maxWidth: 1040,
@@ -53,7 +55,7 @@ class _TaxonomyScaffold extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: compact ? 10 : 18),
       ],
       body: RecordList(
         count: items.length,

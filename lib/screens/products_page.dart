@@ -5,6 +5,7 @@ import '../data/product_media.dart';
 import '../models/pos_models.dart';
 import '../navigation.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/product_photo.dart';
 import 'gallery_page.dart';
@@ -183,6 +184,7 @@ class _ProductsPageState extends State<ProductsPage> {
           );
         }
         if (!snapshot.hasData) return const LoadingView();
+        final compact = useCompactLayout(context);
         final data = snapshot.data!;
         final query = _search.trim().toLowerCase();
         final filtered = data.products.where((product) {
@@ -232,13 +234,13 @@ class _ProductsPageState extends State<ProductsPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
             Wrap(
-              spacing: 12,
-              runSpacing: 8,
+              spacing: compact ? 8 : 12,
+              runSpacing: compact ? 6 : 8,
               children: [
                 SizedBox(
-                  width: 240,
+                  width: compact ? 220 : 240,
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Category'),
@@ -258,7 +260,7 @@ class _ProductsPageState extends State<ProductsPage> {
                   ),
                 ),
                 SizedBox(
-                  width: 240,
+                  width: compact ? 220 : 240,
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
                     key: ValueKey(_categoryFilter),
@@ -281,7 +283,7 @@ class _ProductsPageState extends State<ProductsPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: compact ? 8 : 12),
             LayoutBuilder(
               builder: (context, constraints) {
                 final search = TextField(
@@ -320,7 +322,7 @@ class _ProductsPageState extends State<ProductsPage> {
                   return Row(
                     children: [
                       Expanded(child: search),
-                      const SizedBox(width: 14),
+                      SizedBox(width: compact ? 10 : 14),
                       filters,
                     ],
                   );
@@ -329,7 +331,7 @@ class _ProductsPageState extends State<ProductsPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     search,
-                    const SizedBox(height: 10),
+                    SizedBox(height: compact ? 7 : 10),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: filters,
@@ -338,7 +340,7 @@ class _ProductsPageState extends State<ProductsPage> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
           ],
           body: RecordList(
             count: filtered.length,
@@ -356,7 +358,7 @@ class _ProductsPageState extends State<ProductsPage> {
                 if (index == 0 ||
                     group(filtered[index - 1]) != group(filtered[index]))
                   Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(compact ? 8 : 12),
                     child: Text(
                       group(filtered[index]),
                       style: Theme.of(context).textTheme.titleMedium,
@@ -410,6 +412,7 @@ class _ProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final scheme = Theme.of(context).colorScheme;
     final stockColor = product.isOutOfStock
         ? scheme.error
@@ -424,8 +427,8 @@ class _ProductRow extends StatelessWidget {
     final details = Row(
       children: [
         if (product.photo.isNotEmpty) ...[
-          ProductPhoto(product.photo, size: 52, media: media),
-          const SizedBox(width: 12),
+          ProductPhoto(product.photo, size: compact ? 44 : 52, media: media),
+          SizedBox(width: compact ? 8 : 12),
         ],
         Expanded(
           flex: 4,
@@ -471,7 +474,7 @@ class _ProductRow extends StatelessWidget {
       alignment: WrapAlignment.end,
       children: [
         SizedBox(
-          width: 110,
+          width: compact ? 96 : 110,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: InfoPill(
@@ -506,19 +509,26 @@ class _ProductRow extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 16,
+            vertical: compact ? 8 : 12,
+          ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth < 680) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [details, const SizedBox(height: 8), actions],
+                  children: [
+                    details,
+                    SizedBox(height: compact ? 5 : 8),
+                    actions,
+                  ],
                 );
               }
               return Row(
                 children: [
                   Expanded(child: details),
-                  const SizedBox(width: 12),
+                  SizedBox(width: compact ? 8 : 12),
                   actions,
                 ],
               );
@@ -642,13 +652,20 @@ class _ProductDialogState extends State<_ProductDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final isEdit = widget.existing != null;
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 12,
+        vertical: compact ? 8 : 24,
+      ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 780),
+        constraints: BoxConstraints(
+          maxWidth: 640,
+          maxHeight: compact ? MediaQuery.sizeOf(context).height - 20 : 780,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(compact ? 16 : 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -668,7 +685,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               Flexible(
                 child: SingleChildScrollView(
                   child: Form(
@@ -894,7 +911,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                 ),
               ),
               if (_error != null) ErrorNotice(message: _error!),
-              const SizedBox(height: 14),
+              SizedBox(height: compact ? 8 : 14),
               Wrap(
                 alignment: WrapAlignment.end,
                 spacing: 8,

@@ -34,10 +34,9 @@ shows a missing image until another photo is chosen.
 
 ## POS quantity number pad
 
-On POS panels at least 900 logical pixels wide, the available width is split
-into Products (50%), Current order (30%) and Quantity (20%). Each column has
-its own internal padding. Smaller panels use Products, Quantity and Current
-order tabs.
+On wide POS displays, Products stay on the left. The right side groups Current
+order above the quantity keypad and Payment action. Smaller panels use
+Products, Quantity and Current order tabs.
 
 Adding a product selects its order row. Tap another order row to change the
 selection. The first number key replaces the selected quantity. Enter digits

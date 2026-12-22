@@ -8,7 +8,7 @@ import 'test_helpers.dart';
 
 void main() {
   testWidgets(
-    '1024x600 splits columns and keypad validates, selects and checks out quantities',
+    '1024x600 keeps the catalogue left and groups order with keypad right',
     (tester) async {
       tester.view.physicalSize = const Size(1024, 600);
       tester.view.devicePixelRatio = 1;
@@ -52,9 +52,9 @@ void main() {
         ])
           tester.getSize(find.byKey(Key(key))).width,
       ];
-      expect(widths[0], closeTo(512, 0.1));
-      expect(widths[1], closeTo(307.2, 0.1));
-      expect(widths[2], closeTo(204.8, 0.1));
+      expect(widths[0], closeTo(1024 * 7 / 10, 0.1));
+      expect(widths[1], closeTo(1024 * 3 / 10 - 10, 0.1));
+      expect(widths[2], closeTo(1024 * 3 / 10 - 10, 0.1));
       await tester.tap(find.text('Tea'));
       await tester.pumpAndSettle();
       await tap('quantity-1');

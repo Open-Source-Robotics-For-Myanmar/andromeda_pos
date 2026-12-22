@@ -6,6 +6,7 @@ import '../data/pos_repository.dart';
 import '../data/pos_service.dart';
 import '../data/product_media.dart';
 import '../navigation.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/store_logo.dart';
 import '../widgets/kiosk_header.dart';
@@ -197,7 +198,9 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final wide = size.width >= 960 && size.height >= 760;
+    final compact = useCompactLayout(context);
+    final wide =
+        size.width >= 960 && (size.height >= 760 || size.width >= 1280);
     final sections = _visibleSections;
     _backHistory.removeWhere((entry) => !sections.contains(entry.section));
     if (!sections.contains(_section)) {
@@ -278,7 +281,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           const SizedBox(width: 10),
-          if (!narrow) ...[
+          if (!narrow && !compact) ...[
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: size.width * 0.14),
               child: Text(
@@ -312,7 +315,12 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        compact ? 6 : 8,
+                        18,
+                        compact ? 10 : 14,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -371,10 +379,10 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   NavigationRail(
                     scrollable: true,
-                    extended: size.width >= 1220,
+                    extended: size.width >= 1360,
                     selectedIndex: sections.indexOf(_section),
                     onDestinationSelected: (index) => _select(sections[index]),
-                    labelType: size.width >= 1220
+                    labelType: size.width >= 1360
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.all,
 

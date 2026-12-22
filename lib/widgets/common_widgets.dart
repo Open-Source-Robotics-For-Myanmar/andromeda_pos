@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/layout.dart';
+
 class PageHeading extends StatelessWidget {
   const PageHeading({
     this.title,
@@ -14,21 +16,34 @@ class PageHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
+    final theme = Theme.of(context);
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (title != null) ...[
-          Text(title!, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 6),
+          Text(
+            title!,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontSize: compact ? 22 : null,
+            ),
+          ),
+          SizedBox(height: compact ? 3 : 6),
         ],
-        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
+        Text(
+          subtitle,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontSize: compact ? 14 : null,
+            height: compact ? 1.3 : null,
+          ),
+        ),
       ],
     );
     if (actions.isEmpty) return titleBlock;
     return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+      spacing: compact ? 8 : 12,
+      runSpacing: compact ? 8 : 12,
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
@@ -36,7 +51,11 @@ class PageHeading extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 760),
           child: titleBlock,
         ),
-        Wrap(spacing: 10, runSpacing: 10, children: actions),
+        Wrap(
+          spacing: compact ? 8 : 10,
+          runSpacing: compact ? 8 : 10,
+          children: actions,
+        ),
       ],
     );
   }
@@ -62,28 +81,30 @@ class MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final scheme = Theme.of(context).colorScheme;
     final accent = color ?? scheme.primary;
+    final iconBox = compact ? 36.0 : 42.0;
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(compact ? 11 : 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: iconBox,
+                height: iconBox,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(compact ? 10 : 12),
                 ),
-                child: Icon(icon, color: accent, size: 22),
+                child: Icon(icon, color: accent, size: compact ? 19 : 22),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: compact ? 9 : 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,16 +117,18 @@ class MetricCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: compact ? 15 : null,
+                      ),
                     ),
                     if (helper != null) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         helper!,
                         maxLines: 1,
@@ -138,24 +161,25 @@ class EmptyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
     final scheme = Theme.of(context).colorScheme;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: EdgeInsets.all(compact ? 18 : 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 48, color: scheme.outline),
-              const SizedBox(height: 14),
+              Icon(icon, size: compact ? 40 : 48, color: scheme.outline),
+              SizedBox(height: compact ? 10 : 14),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               if (message != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   message!,
                   textAlign: TextAlign.center,
@@ -183,11 +207,15 @@ class ErrorNotice extends StatelessWidget {
       elevation: 0,
       color: scheme.errorContainer,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(useCompactLayout(context) ? 12 : 16),
         child: Row(
           children: [
-            Icon(Icons.error_outline_rounded, color: scheme.error),
-            const SizedBox(width: 12),
+            Icon(
+              Icons.error_outline_rounded,
+              color: scheme.error,
+              size: useCompactLayout(context) ? 20 : 24,
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
@@ -303,33 +331,43 @@ class RecordsPanel extends StatelessWidget {
   final double maxWidth;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth + 40),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-        child: LayoutBuilder(
-          builder: (context, bounds) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Very short screens may need to pan the controls independently.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: bounds.maxHeight * .75),
-                child: SingleChildScrollView(
-                  primary: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: header,
+  Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth + 40),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            compact ? 8 : 14,
+            16,
+            compact ? 8 : 12,
+          ),
+          child: LayoutBuilder(
+            builder: (context, bounds) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Very short screens may need to pan the controls independently.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: bounds.maxHeight * (compact ? .68 : .75),
+                  ),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: header,
+                    ),
                   ),
                 ),
-              ),
-              Expanded(child: body),
-            ],
+                Expanded(child: body),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class RecordList extends StatelessWidget {
@@ -363,15 +401,22 @@ class MetricStrip extends StatelessWidget {
   final IndexedWidgetBuilder builder;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) => SizedBox(
-      height: 112,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: count,
-        itemExtent: (bounds.maxWidth / count).clamp(222.0, double.infinity),
-        itemBuilder: builder,
+  Widget build(BuildContext context) {
+    final compact = useCompactLayout(context);
+    final minExtent = compact ? 200.0 : 222.0;
+    return LayoutBuilder(
+      builder: (context, bounds) => SizedBox(
+        height: compact ? 98 : 112,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: count,
+          itemExtent: (bounds.maxWidth / count).clamp(
+            minExtent,
+            double.infinity,
+          ),
+          itemBuilder: builder,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

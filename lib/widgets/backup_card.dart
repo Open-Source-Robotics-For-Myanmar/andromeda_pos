@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/backup_service.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 import 'common_widgets.dart';
 
 class BackupCard extends StatelessWidget {
@@ -123,10 +124,11 @@ class BackupCard extends StatelessWidget {
     builder: (context, _) {
       final due = service.nextBackup;
       final theme = Theme.of(context);
+      final compact = useCompactLayout(context);
       return Card(
         elevation: 0,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: adaptiveCardPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -140,10 +142,10 @@ class BackupCard extends StatelessWidget {
               const Text(
                 'Gallery images are separate. Daily backups run while the app is open and catch up at startup.',
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 8 : 12),
               Wrap(
-                spacing: 12,
-                runSpacing: 8,
+                spacing: compact ? 8 : 12,
+                runSpacing: compact ? 6 : 8,
                 children: [
                   FilledButton.icon(
                     key: const Key('backup-now'),
@@ -189,7 +191,7 @@ class BackupCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: compact ? 4 : 8),
               SwitchListTile(
                 key: const Key('backup-daily'),
                 contentPadding: EdgeInsets.zero,

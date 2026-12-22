@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-ThemeData buildPosTheme() {
+ThemeData buildPosTheme({bool compact = false}) {
   const brand = Color(0xFF176B5B);
   const ink = Color(0xFF172522);
 
@@ -25,7 +25,10 @@ ThemeData buildPosTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: const Color(0xFFF7F9F8),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 14 : 16,
+        vertical: compact ? 12 : 16,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Color(0xFFDCE5E1)),
@@ -41,10 +44,54 @@ ThemeData buildPosTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        minimumSize: Size(64, compact ? 46 : 52),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        ),
+        textStyle: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: compact ? 14 : 16,
+        ),
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: Size(64, compact ? 46 : 52),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        ),
+        textStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: compact ? 14 : 15,
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        minimumSize: Size(48, compact ? 40 : 44),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
+        textStyle: TextStyle(fontSize: compact ? 14 : 15),
+      ),
+    ),
+    chipTheme: compact
+        ? const ChipThemeData(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            labelPadding: EdgeInsets.symmetric(horizontal: 2),
+          )
+        : null,
+    listTileTheme: compact
+        ? const ListTileThemeData(
+            dense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 16),
+          )
+        : null,
+    appBarTheme: AppBarTheme(toolbarHeight: compact ? 50 : 56),
+    dialogTheme: compact
+        ? const DialogThemeData(
+            insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          )
+        : null,
   );
 }

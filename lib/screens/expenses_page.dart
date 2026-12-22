@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/pos_service.dart';
 import '../models/pos_models.dart';
 import '../utils/formatters.dart';
+import '../utils/layout.dart';
 import '../widgets/common_widgets.dart';
 
 class ExpensesPage extends StatefulWidget {
@@ -82,6 +83,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
           );
         }
         if (!snapshot.hasData) return const LoadingView();
+        final compact = useCompactLayout(context);
         final all = snapshot.data!;
         final filtered = all
             .where((expense) => isSameMonth(expense.createdAt, _month))
@@ -107,9 +109,10 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
             Wrap(
-              spacing: 12,
+              spacing: compact ? 8 : 12,
+              runSpacing: compact ? 6 : 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Card(
@@ -151,7 +154,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
             MetricStrip(
               count: 2,
               builder: (context, index) => index == 0
@@ -174,13 +177,15 @@ class _ExpensesPageState extends State<ExpensesPage> {
                       icon: Icons.receipt_long_outlined,
                     ),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: compact ? 12 : 18),
           ],
           body: RecordList(
             count: filtered.length,
-            empty: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 36),
-              child: EmptyHint(
+            empty: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: useCompactLayout(context) ? 20 : 36,
+              ),
+              child: const EmptyHint(
                 icon: Icons.payments_outlined,
                 title: 'No expenses this month',
                 message: 'Record rent, utilities, or other costs here.',

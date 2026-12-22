@@ -41,6 +41,44 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
+  testWidgets('cashier fits and remains usable at 1024x600', (tester) async {
+    kiosk(tester);
+    final repo = await createMemoryRepository();
+    final service = PosService(repo, userId: staff.id, userName: staff.name);
+    for (var i = 0; i < 8; i++) {
+      await service.saveProduct(
+        name: 'Terminal tea $i',
+        actualPrice: 1,
+        salePrice: 2,
+        unit: 'cup',
+        initialStock: 10,
+      );
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPosTheme(compact: true),
+        home: HomePage(repository: repo, user: staff, onSignOut: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav-cashier')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pos-catalog-panel')), findsOneWidget);
+    expect(find.byKey(const Key('pos-order-panel')), findsOneWidget);
+    expect(find.byKey(const Key('pos-number-panel')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Terminal tea 0'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('checkout-button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('username sign-in is unique, respects disabled users and supports legacy names', () async {
     final repo = await createMemoryRepository();
     final auth = LocalAuthService(repo);
