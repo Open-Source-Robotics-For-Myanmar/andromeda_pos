@@ -69,12 +69,13 @@ class _FirstRunSetupPageState extends State<FirstRunSetupPage> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = useCompactLayout(context);
-            final wide = constraints.maxWidth >= 900;
-            final padding = constraints.maxWidth < 420
-                ? 20.0
-                : compact
-                ? 24.0
-                : 32.0;
+            final windowClass = windowSizeClassForWidth(constraints.maxWidth);
+            final wide = windowClass == WindowSizeClass.expanded;
+            final padding = switch (windowClass) {
+              WindowSizeClass.compact => 20.0,
+              WindowSizeClass.medium => 24.0,
+              WindowSizeClass.expanded => compact ? 24.0 : 32.0,
+            };
             final verticalPadding = compact ? 12.0 : 24.0;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(

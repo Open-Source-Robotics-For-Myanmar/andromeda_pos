@@ -313,6 +313,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.existing == null ? 'Add expense' : 'Edit expense'),
       content: SizedBox(
         width: 440,

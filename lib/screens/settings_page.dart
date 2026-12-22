@@ -164,7 +164,9 @@ class _SettingsPageState extends State<SettingsPage> {
           constraints: const BoxConstraints(maxWidth: 1040),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 840;
+              final wide =
+                  windowSizeClassForWidth(constraints.maxWidth) ==
+                  WindowSizeClass.expanded;
               final keyboard = FloatingKeyboardHost.enabledOf(context);
               final backups = widget.backups;
               final isAdmin = widget.currentUser.isAdmin;

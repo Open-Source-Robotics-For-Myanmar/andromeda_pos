@@ -44,7 +44,7 @@ ThemeData buildPosTheme({bool compact = false}) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: Size(64, compact ? 46 : 52),
+        minimumSize: const Size(64, 48),
         padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(compact ? 12 : 14),
@@ -57,7 +57,7 @@ ThemeData buildPosTheme({bool compact = false}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: Size(64, compact ? 46 : 52),
+        minimumSize: const Size(64, 48),
         padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(compact ? 12 : 14),
@@ -70,7 +70,7 @@ ThemeData buildPosTheme({bool compact = false}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: Size(48, compact ? 40 : 44),
+        minimumSize: const Size(48, 48),
         padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
         textStyle: TextStyle(fontSize: compact ? 14 : 15),
       ),

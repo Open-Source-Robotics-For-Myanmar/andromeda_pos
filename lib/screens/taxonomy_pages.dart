@@ -257,6 +257,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.existing == null ? 'Add category' : 'Edit category'),
       content: SizedBox(
         width: 420,
@@ -483,6 +484,7 @@ class _BrandDialogState extends State<_BrandDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.existing == null ? 'Add brand' : 'Edit brand'),
       content: SizedBox(
         width: 440,

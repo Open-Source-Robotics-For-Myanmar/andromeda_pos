@@ -318,7 +318,8 @@ class _ProductsPageState extends State<ProductsPage> {
                     ),
                   ],
                 );
-                if (constraints.maxWidth >= 760) {
+                if (windowSizeClassForWidth(constraints.maxWidth) ==
+                    WindowSizeClass.expanded) {
                   return Row(
                     children: [
                       Expanded(child: search),
@@ -475,12 +476,9 @@ class _ProductRow extends StatelessWidget {
       children: [
         SizedBox(
           width: compact ? 96 : 110,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: InfoPill(
-              label: '${product.totalStock} ${product.unit}',
-              color: stockColor,
-            ),
+          child: InfoPill(
+            label: '${product.totalStock} ${product.unit}',
+            color: stockColor,
           ),
         ),
         const SizedBox(width: 4),
@@ -515,7 +513,8 @@ class _ProductRow extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < 680) {
+              if (windowSizeClassForWidth(constraints.maxWidth) !=
+                  WindowSizeClass.expanded) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1001,6 +1000,7 @@ class _StockDialogState extends State<_StockDialog> {
   Widget build(BuildContext context) {
     final product = widget.product;
     return AlertDialog(
+      scrollable: true,
       title: Text('Adjust stock · ${product.name}'),
       content: SizedBox(
         width: 440,

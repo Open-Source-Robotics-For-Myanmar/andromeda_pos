@@ -201,19 +201,14 @@ class _CashierPageState extends State<CashierPage> {
         }
         return LayoutBuilder(
           builder: (context, constraints) {
-            final compact = useCompactLayout(context);
-            final wide = constraints.maxWidth >= 900;
-            final groupedSalePanel = wide;
+            final windowClass = windowSizeClassForWidth(constraints.maxWidth);
+            final wide = windowClass == WindowSizeClass.expanded;
             final catalog = _buildCatalog(context, data);
-            final cart = _buildCart(
-              context,
-              productsById,
-              compactPos: groupedSalePanel,
-            );
+            final cart = _buildCart(context, productsById, compactPos: wide);
             final numberPad = _buildNumberPad(
               context,
               productsById,
-              compactPos: groupedSalePanel,
+              compactPos: wide,
             );
             if (!wide) {
               return DefaultTabController(
@@ -221,6 +216,7 @@ class _CashierPageState extends State<CashierPage> {
                 child: Column(
                   children: [
                     TabBar(
+                      isScrollable: true,
                       tabs: [
                         const Tab(text: 'Products'),
                         const Tab(text: 'Quantity'),
@@ -240,75 +236,41 @@ class _CashierPageState extends State<CashierPage> {
                 ),
               );
             }
-            if (groupedSalePanel) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 7,
-                    child: Padding(
-                      key: const Key('pos-catalog-panel'),
-                      padding: const EdgeInsets.all(8),
-                      child: catalog,
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(2, 8, 8, 8),
-                      child: Column(
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: Padding(
-                              key: const Key('pos-order-panel'),
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: cart,
-                            ),
-                          ),
-                          Expanded(
-                            flex: 5,
-                            child: Padding(
-                              key: const Key('pos-number-panel'),
-                              padding: const EdgeInsets.only(top: 4),
-                              child: numberPad,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  flex: 5,
+                  flex: 7,
                   child: Padding(
                     key: const Key('pos-catalog-panel'),
-                    padding: EdgeInsets.all(compact ? 8 : 10),
+                    padding: const EdgeInsets.all(8),
                     child: catalog,
                   ),
                 ),
                 Expanded(
                   flex: 3,
                   child: Padding(
-                    key: const Key('pos-order-panel'),
-                    padding: EdgeInsets.symmetric(
-                      vertical: compact ? 8 : 10,
-                      horizontal: 4,
+                    padding: const EdgeInsets.fromLTRB(2, 8, 8, 8),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: Padding(
+                            key: const Key('pos-order-panel'),
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: cart,
+                          ),
+                        ),
+                        Expanded(
+                          flex: 6,
+                          child: Padding(
+                            key: const Key('pos-number-panel'),
+                            padding: const EdgeInsets.only(top: 4),
+                            child: numberPad,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: cart,
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Padding(
-                    key: const Key('pos-number-panel'),
-                    padding: EdgeInsets.all(compact ? 8 : 10),
-                    child: numberPad,
                   ),
                 ),
               ],
@@ -321,6 +283,7 @@ class _CashierPageState extends State<CashierPage> {
 
   Widget _buildCatalog(BuildContext context, _CashierData data) {
     final compact = useCompactLayout(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
     final query = _search.trim().toLowerCase();
     final filtered = data.products.where((product) {
       final matchesSearch =
@@ -404,8 +367,10 @@ class _CashierPageState extends State<CashierPage> {
                   padding: EdgeInsets.only(bottom: compact ? 8 : 12),
                   itemCount: filtered.length,
                   gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: compact ? 210 : 230,
-                    mainAxisExtent: compact ? 126 : 146,
+                    maxCrossAxisExtent: 230,
+                    mainAxisExtent:
+                        (compact ? 126 : 146) * textScale +
+                        (textScale - 1) * 24,
                     crossAxisSpacing: compact ? 10 : 12,
                     mainAxisSpacing: compact ? 10 : 12,
                   ),
@@ -507,7 +472,7 @@ class _CashierPageState extends State<CashierPage> {
                               child: OutlinedButton(
                                 key: Key('quantity-$key'),
                                 style: OutlinedButton.styleFrom(
-                                  minimumSize: Size(0, compact ? 44 : 48),
+                                  minimumSize: const Size(48, 48),
                                   padding: EdgeInsets.zero,
                                 ),
                                 onPressed: product == null || _checkingOut
@@ -590,156 +555,156 @@ class _CashierPageState extends State<CashierPage> {
       key: const Key('pos-grouped-keypad'),
       margin: EdgeInsets.zero,
       elevation: 0,
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 6 : 8),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    product?.name ?? 'Select a product',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: compact ? null : 15,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 42),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    key: const Key('quantity-display'),
-                    text.isEmpty ? '—' : text,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: compact ? 17 : 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (_quantityDraft != null && !valid)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  quantity == null
-                      ? 'Enter a quantity.'
-                      : 'Quantity exceeds available stock.',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.error,
-                    fontSize: compact ? 11 : 13,
-                  ),
-                ),
-              ),
-            SizedBox(height: compact ? 3 : 6),
-            for (final row in const [
-              ['7', '8', '9'],
-              ['4', '5', '6'],
-              ['1', '2', '3'],
-              ['clear', '0', 'backspace'],
-            ])
-              SizedBox(
-                height: compact ? 36 : 48,
-                child: Row(
-                  children: [
-                    for (final key in row)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(1),
-                          child: OutlinedButton(
-                            key: Key('quantity-$key'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: Size.zero,
-                              fixedSize: Size.fromHeight(compact ? 36 : 48),
-                              padding: EdgeInsets.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: product == null || _checkingOut
-                                ? null
-                                : () => _numberKey(key),
-                            child: key == 'backspace'
-                                ? Icon(
-                                    Icons.backspace_outlined,
-                                    size: compact ? 17 : 20,
-                                  )
-                                : Text(
-                                    key == 'clear' ? 'C' : key,
-                                    style: TextStyle(
-                                      fontSize: compact ? 16 : 20,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            SizedBox(height: compact ? 3 : 6),
-            SizedBox(
-              height: compact ? 38 : 48,
-              child: Row(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 4 : 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
                 children: [
                   Expanded(
-                    child: FilledButton(
-                      key: const Key('apply-quantity'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: Size.zero,
-                        fixedSize: Size.fromHeight(compact ? 38 : 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      onPressed: !canSetQuantity
-                          ? null
-                          : () => _setQuantity(product, quantity),
-                      child: const Text(
-                        'Set qty',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    child: Text(
+                      product?.name ?? 'Select a product',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: compact ? null : 15,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const Key('checkout-button'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: Size.zero,
-                        fixedSize: Size.fromHeight(compact ? 38 : 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      onPressed: canCheckout
-                          ? () => _checkout(products.values.toList())
-                          : null,
-                      icon: Icon(
-                        Icons.payment_outlined,
-                        size: compact ? 16 : 20,
-                      ),
-                      label: const Text(
-                        'Payment',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  const SizedBox(width: 6),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 42),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      key: const Key('quantity-display'),
+                      text.isEmpty ? '—' : text,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: compact ? 17 : 20,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              if (_quantityDraft != null && !valid)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    quantity == null
+                        ? 'Enter a quantity.'
+                        : 'Quantity exceeds available stock.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.error,
+                      fontSize: compact ? 11 : 13,
+                    ),
+                  ),
+                ),
+              SizedBox(height: compact ? 2 : 6),
+              for (final row in const [
+                ['7', '8', '9'],
+                ['4', '5', '6'],
+                ['1', '2', '3'],
+                ['clear', '0', 'backspace'],
+              ])
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: [
+                      for (final key in row)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(1),
+                            child: OutlinedButton(
+                              key: Key('quantity-$key'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                                padding: EdgeInsets.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: product == null || _checkingOut
+                                  ? null
+                                  : () => _numberKey(key),
+                              child: key == 'backspace'
+                                  ? Icon(
+                                      Icons.backspace_outlined,
+                                      size: compact ? 17 : 20,
+                                    )
+                                  : Text(
+                                      key == 'clear' ? 'C' : key,
+                                      style: TextStyle(
+                                        fontSize: compact ? 16 : 20,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              SizedBox(height: compact ? 2 : 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('apply-quantity'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: !canSetQuantity
+                            ? null
+                            : () => _setQuantity(product, quantity),
+                        child: const Text(
+                          'Set qty',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const Key('checkout-button'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: canCheckout
+                            ? () => _checkout(products.values.toList())
+                            : null,
+                        icon: Icon(
+                          Icons.payment_outlined,
+                          size: compact ? 16 : 20,
+                        ),
+                        label: const Text(
+                          'Payment',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -792,6 +757,7 @@ class _CashierPageState extends State<CashierPage> {
             ),
             SizedBox(height: compact ? 4 : 8),
             Expanded(
+              flex: compactPos ? 6 : 1,
               child: entries.isEmpty
                   ? compactPos
                         ? const Center(
@@ -906,30 +872,15 @@ class _CashierPageState extends State<CashierPage> {
                     ),
             ),
             const Divider(),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                const Text('Subtotal'),
-                Text(
-                  formatCurrency(subtotal),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+            if (compactPos)
+              Expanded(
+                flex: 4,
+                child: SingleChildScrollView(
+                  child: _buildCartPaymentSummary(context, subtotal, compact),
                 ),
-              ],
-            ),
-            SizedBox(height: compact ? 4 : 8),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: _paymentType,
-              decoration: const InputDecoration(labelText: 'Payment'),
-              items: [
-                for (final type in ['Cash', 'Card', 'Mobile'])
-                  DropdownMenuItem(value: type, child: Text(type)),
-              ],
-              onChanged: _checkingOut
-                  ? null
-                  : (v) => setState(() => _paymentType = v!),
-            ),
-            if (!compactPos) ...[
+              )
+            else ...[
+              _buildCartPaymentSummary(context, subtotal, compact),
               SizedBox(height: compact ? 4 : 8),
               FilledButton.icon(
                 key: const Key('checkout-button'),
@@ -952,6 +903,39 @@ class _CashierPageState extends State<CashierPage> {
       ),
     );
   }
+
+  Widget _buildCartPaymentSummary(
+    BuildContext context,
+    double subtotal,
+    bool compact,
+  ) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          const Text('Subtotal'),
+          Text(
+            formatCurrency(subtotal),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+      SizedBox(height: compact ? 4 : 8),
+      DropdownButtonFormField<String>(
+        isExpanded: true,
+        initialValue: _paymentType,
+        decoration: const InputDecoration(labelText: 'Payment'),
+        items: [
+          for (final type in ['Cash', 'Card', 'Mobile'])
+            DropdownMenuItem(value: type, child: Text(type)),
+        ],
+        onChanged: _checkingOut
+            ? null
+            : (v) => setState(() => _paymentType = v!),
+      ),
+    ],
+  );
 }
 
 class _GroupedOrderItem extends StatelessWidget {
@@ -1026,12 +1010,12 @@ class _GroupedOrderItem extends StatelessWidget {
                 dense: dense,
               ),
               SizedBox(
-                width: dense ? 30 : 38,
+                width: 48,
                 child: TextButton(
                   key: Key('order-quantity-${product.id}'),
                   onPressed: enabled ? onSelect : null,
                   style: TextButton.styleFrom(
-                    minimumSize: Size(dense ? 30 : 38, dense ? 32 : 40),
+                    minimumSize: const Size(48, 48),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -1061,13 +1045,10 @@ class _GroupedOrderItem extends StatelessWidget {
   }) => IconButton(
     tooltip: tooltip,
     onPressed: onPressed,
-    constraints: BoxConstraints.tightFor(
-      width: dense ? 30 : 40,
-      height: dense ? 32 : 40,
-    ),
+    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
     padding: EdgeInsets.zero,
     visualDensity: VisualDensity.compact,
-    iconSize: dense ? 17 : 20,
+    iconSize: 22,
     icon: Icon(icon),
   );
 }

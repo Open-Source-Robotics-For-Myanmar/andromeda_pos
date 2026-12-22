@@ -197,10 +197,19 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _buildForWidth(context, constraints.maxWidth),
+    );
+  }
+
+  Widget _buildForWidth(BuildContext context, double availableWidth) {
     final compact = useCompactLayout(context);
-    final wide =
-        size.width >= 960 && (size.height >= 760 || size.width >= 1280);
+    final windowClass = windowSizeClassForWidth(availableWidth);
+    final wide = windowClass == WindowSizeClass.expanded;
+    final narrow = windowClass == WindowSizeClass.compact;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final messageHeight = (26 * textScale).clamp(26.0, 48.0).toDouble();
     final sections = _visibleSections;
     _backHistory.removeWhere((entry) => !sections.contains(entry.section));
     if (!sections.contains(_section)) {
@@ -216,7 +225,6 @@ class _HomePageState extends State<HomePage> {
             : HeaderMessage(text, key: ValueKey(text));
       },
     );
-    final narrow = size.width < 650;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -240,7 +248,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: _backHistory.isEmpty ? null : _goBack,
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            if (size.width >= 450) ...[
+            if (availableWidth >= 450) ...[
               const StoreLogo(width: 52),
               const SizedBox(width: 10),
             ],
@@ -250,7 +258,7 @@ class _HomePageState extends State<HomePage> {
               )
             else
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: size.width * .24),
+                constraints: BoxConstraints(maxWidth: availableWidth * .24),
                 child: Text(_section.label, overflow: TextOverflow.ellipsis),
               ),
             if (!narrow) ...[
@@ -259,11 +267,11 @@ class _HomePageState extends State<HomePage> {
             ],
           ],
         ),
-        bottom: narrow
+        bottom: !wide
             ? PreferredSize(
-                preferredSize: const Size.fromHeight(26),
+                preferredSize: Size.fromHeight(messageHeight),
                 child: SizedBox(
-                  height: 26,
+                  height: messageHeight,
                   width: double.infinity,
                   child: message,
                 ),
@@ -283,7 +291,7 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(width: 10),
           if (!narrow && !compact) ...[
             ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: size.width * 0.14),
+              constraints: BoxConstraints(maxWidth: availableWidth * 0.14),
               child: Text(
                 _user.name,
                 overflow: TextOverflow.ellipsis,
@@ -292,8 +300,8 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(width: 16),
           ],
-          const KioskClock(),
-          if (size.width >= 840 && !wide)
+          if (!narrow) KioskClock(compact: compact || textScale >= 1.4),
+          if (windowClass == WindowSizeClass.medium)
             IconButton(
               tooltip: 'Settings',
               onPressed: () => _select(PosSection.settings),
@@ -379,18 +387,24 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   NavigationRail(
                     scrollable: true,
-                    extended: size.width >= 1360,
+                    extended: availableWidth >= 1360,
                     selectedIndex: sections.indexOf(_section),
                     onDestinationSelected: (index) => _select(sections[index]),
-                    labelType: size.width >= 1360
+                    labelType: compact || availableWidth >= 1360
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.all,
 
                     destinations: [
                       for (final section in sections)
                         NavigationRailDestination(
-                          icon: Icon(section.icon),
-                          selectedIcon: Icon(section.selectedIcon),
+                          icon: Icon(
+                            section.icon,
+                            key: Key('rail-nav-${section.name}'),
+                          ),
+                          selectedIcon: Icon(
+                            section.selectedIcon,
+                            key: Key('rail-nav-${section.name}'),
+                          ),
                           label: Text(section.label),
                         ),
                     ],

@@ -105,6 +105,9 @@ class _DashboardPageState extends State<DashboardPage> {
         final alertProducts =
             data.products.where((p) => p.totalStock <= 10).toList()
               ..sort((a, b) => a.totalStock.compareTo(b.totalStock));
+        final textScale = MediaQuery.textScalerOf(context)
+            .scale(1)
+            .clamp(1.0, 1.8);
 
         return RecordsPanel(
           maxWidth: 1240,
@@ -132,7 +135,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 itemCount: 6,
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: compact ? 260 : 280,
-                  mainAxisExtent: compact ? 94 : 112,
+                  mainAxisExtent: (compact ? 112 : 128) * textScale,
                   crossAxisSpacing: compact ? 10 : 14,
                   mainAxisSpacing: compact ? 10 : 14,
                 ),
@@ -198,7 +201,9 @@ class _DashboardPageState extends State<DashboardPage> {
               SizedBox(height: compact ? 14 : 22),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 880;
+                  final wide =
+                      windowSizeClassForWidth(constraints.maxWidth) ==
+                      WindowSizeClass.expanded;
                   final recent = _RecentSalesCard(
                     sales: recentSales,
                     onViewAll: () => widget.onNavigate(PosSection.sales),

@@ -16,6 +16,13 @@ const owner = LocalUser(
 final back = find.byKey(const Key('navigation-back'));
 
 Future<void> drawerPage(WidgetTester tester, String section) async {
+  final railDestination = find.byKey(Key('rail-nav-$section'));
+  if (railDestination.evaluate().isNotEmpty) {
+    await tester.ensureVisible(railDestination);
+    await tester.tap(railDestination);
+    await tester.pumpAndSettle();
+    return;
+  }
   await tester.tap(find.byTooltip('Open navigation'));
   await tester.pumpAndSettle();
   final target = find.byKey(Key('nav-$section'));

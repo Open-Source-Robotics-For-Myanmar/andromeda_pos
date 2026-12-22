@@ -62,12 +62,13 @@ class _LoginPageState extends State<LoginPage> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = useCompactLayout(context);
-            final isWide = constraints.maxWidth >= 900;
-            final horizontalPadding = constraints.maxWidth < 420
-                ? 20.0
-                : compact
-                ? 24.0
-                : 32.0;
+            final windowClass = windowSizeClassForWidth(constraints.maxWidth);
+            final isWide = windowClass == WindowSizeClass.expanded;
+            final horizontalPadding = switch (windowClass) {
+              WindowSizeClass.compact => 20.0,
+              WindowSizeClass.medium => 24.0,
+              WindowSizeClass.expanded => compact ? 24.0 : 32.0,
+            };
             final verticalPadding = compact ? 12.0 : 24.0;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(

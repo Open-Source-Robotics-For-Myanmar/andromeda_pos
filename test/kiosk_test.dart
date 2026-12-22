@@ -1,10 +1,12 @@
 import 'package:andromeda_pos/auth/local_auth_service.dart';
 import 'package:andromeda_pos/data/backup_service.dart';
 import 'package:andromeda_pos/data/pos_service.dart';
+import 'package:andromeda_pos/screens/cashier_page.dart';
 import 'package:andromeda_pos/screens/home_page.dart';
 import 'package:andromeda_pos/screens/sales_page.dart';
 import 'package:andromeda_pos/screens/taxonomy_pages.dart';
 import 'package:andromeda_pos/theme.dart';
+import 'package:andromeda_pos/utils/layout.dart';
 import 'package:andromeda_pos/widgets/floating_keyboard.dart';
 import 'package:andromeda_pos/widgets/kiosk_header.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +43,22 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
+  Future<void> selectHomeSection(WidgetTester tester, String section) async {
+    final railDestination = find.byKey(Key('rail-nav-$section'));
+    if (railDestination.evaluate().isNotEmpty) {
+      await tester.ensureVisible(railDestination);
+      await tester.tap(railDestination);
+      await tester.pumpAndSettle();
+      return;
+    }
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    final drawerDestination = find.byKey(Key('nav-$section'));
+    await tester.ensureVisible(drawerDestination);
+    await tester.tap(drawerDestination);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('cashier fits and remains usable at 1024x600', (tester) async {
     kiosk(tester);
     final repo = await createMemoryRepository();
@@ -64,10 +82,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Open navigation'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('nav-cashier')));
-    await tester.pumpAndSettle();
+    await selectHomeSection(tester, 'cashier');
+    expect(find.byType(CashierPage), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(CashierPage)).width,
+      greaterThanOrEqualTo(expandedWidthBreakpoint),
+    );
     expect(find.byKey(const Key('pos-catalog-panel')), findsOneWidget);
     expect(find.byKey(const Key('pos-order-panel')), findsOneWidget);
     expect(find.byKey(const Key('pos-number-panel')), findsOneWidget);
@@ -166,16 +186,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('kiosk-time')), findsOneWidget);
       expect(find.byType(HeaderMessage), findsOneWidget);
-      expect(find.byTooltip('Settings'), findsOneWidget);
-      await tester.tap(find.byTooltip('Open navigation'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('nav-users')), findsNothing);
-      await tester.drag(find.byType(Drawer), const Offset(0, -400));
-      await tester.pumpAndSettle();
-      final settings = find.byKey(const Key('nav-settings'));
-      await tester.ensureVisible(settings);
-      await tester.tap(settings);
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('rail-nav-settings')), findsOneWidget);
+      expect(find.byKey(const Key('rail-nav-users')), findsNothing);
+      await selectHomeSection(tester, 'settings');
       for (final key in [
         'keyboard-enabled',
         'current-password',
@@ -215,8 +228,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
+    await selectHomeSection(tester, 'settings');
     expect(find.text('Logo URL or path'), findsNothing);
     Future<void> save(String text) async {
       final field = find.byKey(const Key('setting-marquee'));
@@ -265,9 +277,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(label).first);
+      await tester.tap(
+        label == 'Products' ? find.text(label).last : find.text(label).first,
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Products'), findsOneWidget);
+      expect(find.text('Products'), findsWidgets);
       final chip = find.widgetWithText(
         ChoiceChip,
         label == 'Products' ? 'All' : label,

@@ -151,7 +151,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('apply-quantity')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Current order (5)'));
+    final orderTab = find.text('Current order (5)');
+    await tester.ensureVisible(orderTab);
+    await tester.tap(orderTab);
     await tester.pumpAndSettle();
     expect(find.byKey(Key('order-quantity-${product.id}')), findsOneWidget);
     expect(tester.takeException(), isNull);

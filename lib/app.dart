@@ -51,9 +51,14 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
       theme: _posTheme,
       builder: (context, child) {
         final compact = useCompactLayout(context);
-        return Theme(
-          data: compact ? _compactPosTheme : _posTheme,
-          child: FloatingKeyboardHost(child: child ?? const SizedBox.shrink()),
+        return DisplayFeatureSubScreen(
+          anchorPoint: Offset.zero,
+          child: Theme(
+            data: compact ? _compactPosTheme : _posTheme,
+            child: FloatingKeyboardHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         );
       },
       home: FutureBuilder<bool>(

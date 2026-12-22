@@ -263,6 +263,8 @@ class InfoPill extends StatelessWidget {
           ],
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium
                 ?.copyWith(color: accent, fontWeight: FontWeight.w700),
           ),
@@ -403,10 +405,11 @@ class MetricStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = useCompactLayout(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
     final minExtent = compact ? 200.0 : 222.0;
     return LayoutBuilder(
       builder: (context, bounds) => SizedBox(
-        height: compact ? 98 : 112,
+        height: (compact ? 104 : 118) * textScale,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
           itemCount: count,

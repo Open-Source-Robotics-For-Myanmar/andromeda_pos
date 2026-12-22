@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../utils/formatters.dart';
 
 class KioskClock extends StatefulWidget {
-  const KioskClock({super.key});
+  const KioskClock({this.compact = false, super.key});
+
+  final bool compact;
 
   @override
   State<KioskClock> createState() => _KioskClockState();
@@ -41,7 +43,7 @@ class _KioskClockState extends State<KioskClock> {
           key: const Key('kiosk-time'),
           style: theme.titleSmall,
         ),
-        Text(formatDate(_now), style: theme.labelSmall),
+        if (!widget.compact) Text(formatDate(_now), style: theme.labelSmall),
       ],
     );
   }
