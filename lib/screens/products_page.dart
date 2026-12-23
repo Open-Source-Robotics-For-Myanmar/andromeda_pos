@@ -573,6 +573,8 @@ class _ProductDialogState extends State<_ProductDialog> {
   String _brandId = '';
   late Set<String> _categoryIds;
   late Set<String> _supplierIds;
+  late List<ProductCategory> _categories;
+  late List<ProductBrand> _brands;
   String? _error;
   bool _saving = false;
 
@@ -596,6 +598,8 @@ class _ProductDialogState extends State<_ProductDialog> {
     _brandId = existing?.brandId ?? '';
     _categoryIds = {...?existing?.categoryIds};
     _supplierIds = {...?existing?.supplierIds};
+    _categories = [...widget.categories];
+    _brands = [...widget.brands];
   }
 
   @override
@@ -615,6 +619,51 @@ class _ProductDialogState extends State<_ProductDialog> {
       widget.media,
     );
     if (mounted && reference != null) setState(() => _photo = reference);
+  }
+
+  Future<void> _addCategory() async {
+    if (_saving) return;
+    final category = await showDialog<ProductCategory>(
+      context: context,
+      builder: (context) => _InlineCreateDialog<ProductCategory>(
+        title: 'Add category',
+        label: 'Category name *',
+        fieldKey: const Key('quick-category-name'),
+        create: (name) => widget.service.saveCategory(name: name),
+      ),
+    );
+    if (!mounted || category == null) return;
+    setState(() {
+      _categories = [..._categories, category]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _categoryIds = {category.id};
+      _brandId = '';
+    });
+  }
+
+  Future<void> _addBrand() async {
+    if (_saving) return;
+    final categoryId = _categoryIds.firstOrNull;
+    if (categoryId == null) {
+      setState(() => _error = 'Add or choose a category first.');
+      return;
+    }
+    final brand = await showDialog<ProductBrand>(
+      context: context,
+      builder: (context) => _InlineCreateDialog<ProductBrand>(
+        title: 'Add brand',
+        label: 'Brand name *',
+        fieldKey: const Key('quick-brand-name'),
+        create: (name) =>
+            widget.service.saveBrand(name: name, categoryId: categoryId),
+      ),
+    );
+    if (!mounted || brand == null) return;
+    setState(() {
+      _brands = [..._brands, brand]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _brandId = brand.id;
+    });
   }
 
   Future<void> _save() async {
@@ -653,6 +702,9 @@ class _ProductDialogState extends State<_ProductDialog> {
   Widget build(BuildContext context) {
     final compact = useCompactLayout(context);
     final isEdit = widget.existing != null;
+    final categoryBrands = _brands
+        .where((brand) => _categoryIds.contains(brand.categoryId))
+        .toList();
     return Dialog(
       insetPadding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 12,
@@ -782,60 +834,127 @@ class _ProductDialogState extends State<_ProductDialog> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          key: const Key('product-category'),
-                          initialValue: _categoryIds
-                              .where(
-                                (id) =>
-                                    widget.categories.any((c) => c.id == id),
-                              )
-                              .firstOrNull,
-                          decoration: const InputDecoration(
-                            labelText: 'Category *',
-                          ),
-                          items: [
-                            for (final c in widget.categories)
-                              DropdownMenuItem(
-                                value: c.id,
-                                child: Text(c.name),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: KeyedSubtree(
+                                key: ValueKey(
+                                  'product-category-field-${_categoryIds.join()}',
+                                ),
+                                child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  key: const Key('product-category'),
+                                  initialValue: _categoryIds
+                                      .where(
+                                        (id) => _categories.any(
+                                          (category) => category.id == id,
+                                        ),
+                                      )
+                                      .firstOrNull,
+                                  decoration: InputDecoration(
+                                    labelText: 'Category *',
+                                    hintText: _categories.isEmpty
+                                        ? 'Add a category'
+                                        : null,
+                                  ),
+                                  items: [
+                                    for (final category in _categories)
+                                      DropdownMenuItem(
+                                        value: category.id,
+                                        child: Text(
+                                          category.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  validator: (value) => value == null
+                                      ? 'Choose a category.'
+                                      : null,
+                                  onChanged: _categories.isEmpty
+                                      ? null
+                                      : (value) => setState(() {
+                                          _categoryIds = {?value};
+                                          _brandId = '';
+                                        }),
+                                ),
                               ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              key: const Key('add-category-in-product'),
+                              tooltip: 'Add category',
+                              onPressed: _saving ? null : _addCategory,
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
                           ],
-                          validator: (v) =>
-                              v == null ? 'Choose a category.' : null,
-                          onChanged: (v) => setState(() {
-                            _categoryIds = {?v};
-                            _brandId = '';
-                          }),
                         ),
                         const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          key: ValueKey('product-brand-${_categoryIds.join()}'),
-                          initialValue:
-                              widget.brands.any(
-                                (b) =>
-                                    b.id == _brandId &&
-                                    _categoryIds.contains(b.categoryId),
-                              )
-                              ? _brandId
-                              : null,
-                          decoration: const InputDecoration(
-                            labelText: 'Brand *',
-                          ),
-                          items: [
-                            for (final b in widget.brands.where(
-                              (b) => _categoryIds.contains(b.categoryId),
-                            ))
-                              DropdownMenuItem(
-                                value: b.id,
-                                child: Text(b.name),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: KeyedSubtree(
+                                key: ValueKey(
+                                  'product-brand-field-'
+                                  '${_categoryIds.join()}-$_brandId',
+                                ),
+                                child: DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  key: ValueKey(
+                                    'product-brand-${_categoryIds.join()}',
+                                  ),
+                                  initialValue:
+                                      _brands.any(
+                                        (brand) =>
+                                            brand.id == _brandId &&
+                                            _categoryIds.contains(
+                                              brand.categoryId,
+                                            ),
+                                      )
+                                      ? _brandId
+                                      : null,
+                                  decoration: InputDecoration(
+                                    labelText: 'Brand *',
+                                    hintText: _categoryIds.isEmpty
+                                        ? 'Choose a category first'
+                                        : categoryBrands.isNotEmpty
+                                        ? null
+                                        : 'Add a brand',
+                                  ),
+                                  items: [
+                                    for (final brand in categoryBrands)
+                                      DropdownMenuItem(
+                                        value: brand.id,
+                                        child: Text(
+                                          brand.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  validator: (value) => value == null
+                                      ? 'Choose a brand in this category.'
+                                      : null,
+                                  onChanged: categoryBrands.isEmpty
+                                      ? null
+                                      : (value) => setState(
+                                          () => _brandId = value ?? '',
+                                        ),
+                                ),
                               ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              key: const Key('add-brand-in-product'),
+                              tooltip: 'Add brand',
+                              onPressed: _saving || _categoryIds.isEmpty
+                                  ? null
+                                  : _addBrand,
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
                           ],
-                          validator: (v) => v == null
-                              ? 'Choose a brand in this category.'
-                              : null,
-                          onChanged: (v) => setState(() => _brandId = v ?? ''),
                         ),
                         if (widget.suppliers.isNotEmpty) ...[
                           const SizedBox(height: 14),
@@ -945,6 +1064,96 @@ class _ProductDialogState extends State<_ProductDialog> {
     }
     return null;
   }
+}
+
+class _InlineCreateDialog<T> extends StatefulWidget {
+  const _InlineCreateDialog({
+    required this.title,
+    required this.label,
+    required this.fieldKey,
+    required this.create,
+  });
+
+  final String title;
+  final String label;
+  final Key fieldKey;
+  final Future<T> Function(String name) create;
+
+  @override
+  State<_InlineCreateDialog<T>> createState() => _InlineCreateDialogState<T>();
+}
+
+class _InlineCreateDialogState<T> extends State<_InlineCreateDialog<T>> {
+  final _controller = TextEditingController();
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _controller.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Enter a name.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final created = await widget.create(name);
+      if (mounted) Navigator.of(context).pop(created);
+    } on PosException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Could not create: $error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(widget.title),
+    content: SizedBox(
+      width: 360,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: widget.fieldKey,
+            controller: _controller,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: InputDecoration(labelText: widget.label),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            ErrorNotice(message: _error!),
+          ],
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: _saving ? null : () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        key: const Key('save-inline-entity'),
+        onPressed: _saving ? null : _save,
+        child: Text(_saving ? 'Saving…' : 'Add'),
+      ),
+    ],
+  );
 }
 
 class _StockDialog extends StatefulWidget {

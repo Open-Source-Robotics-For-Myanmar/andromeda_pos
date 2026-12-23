@@ -90,7 +90,7 @@ void main() {
     );
     expect(find.byKey(const Key('pos-catalog-panel')), findsOneWidget);
     expect(find.byKey(const Key('pos-order-panel')), findsOneWidget);
-    expect(find.byKey(const Key('pos-number-panel')), findsOneWidget);
+    expect(find.byKey(const Key('pos-number-panel')), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Terminal tea 0'));

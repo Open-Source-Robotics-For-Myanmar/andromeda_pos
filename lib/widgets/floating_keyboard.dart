@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/pos_repository.dart';
+import 'number_keyboard_panel.dart';
 import 'keyboard_preferences_stub.dart'
     if (dart.library.io) 'keyboard_preferences_io.dart'
     as keyboard_prefs;
@@ -17,19 +18,82 @@ enum _KeyboardPage { letters, symbols }
 const _englishRow1 = <String>['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'];
 const _englishRow2 = <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'];
 const _englishRow3 = <String>['z', 'x', 'c', 'v', 'b', 'n', 'm'];
-
-const _myanmarRows = <List<String>>[
-  ['ဆ', 'တ', 'န', 'မ', 'အ', 'ပ', 'က', 'င', 'သ', 'စ'],
-  ['ေ', 'ျ', 'ိ', '်', 'ါ', '့', 'ြ', 'ု', 'ူ', 'း'],
-  ['ဖ', 'ထ', 'ခ', 'လ', 'ဘ', 'ည', 'ာ', 'ယ', 'ရ', 'ဟ'],
-  ['ဝ', 'ှ', 'ီ', '္', 'ွ', 'ံ', 'ဲ', 'ဒ'],
+const _myanmarNumberHints = <String>[
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '0',
 ];
 
-const _myanmarShiftRows = <List<String>>[
-  ['ဈ', 'ဋ', 'ဣ', '၎', 'ဤ', '၌', 'ဥ', '၍', 'ဿ', 'ဏ'],
-  ['ဗ', 'ဉ', 'ဦ', 'င်္', 'ဩ', 'ဪ', 'ဧ', 'ဓ', 'ဂ', '၏'],
-  ['ဇ', 'ဌ', 'ဃ', 'ဠ', 'ဍ', 'ဎ', 'ော', 'ို', '၊', '။'],
-  ['ေါ', 'ေါ်', 'ော်', 'ုံ', 'ျှ', 'ွှ', 'ိုက်', 'င်'],
+/// Gboard Myanmar keys are paired by physical/logical key id. Compound
+/// shifted forms are explicit Unicode code-point sequences, never inferred
+/// from a row index.
+class _MyanmarKeySpec {
+  const _MyanmarKeySpec(this.id, this.normal, this.shifted)
+    : alternate = shifted;
+
+  final String id;
+  final List<int> normal;
+  final List<int> shifted;
+  final List<int> alternate;
+
+  String text(bool shift) => String.fromCharCodes(shift ? shifted : normal);
+  String get alternateText => String.fromCharCodes(alternate);
+}
+
+const _myanmarKeyRows = <List<_MyanmarKeySpec>>[
+  [
+    _MyanmarKeySpec('r1c1', [0x1006], [0x1008]),
+    _MyanmarKeySpec('r1c2', [0x1010], [0x100B]),
+    _MyanmarKeySpec('r1c3', [0x1014], [0x1023]),
+    _MyanmarKeySpec('r1c4', [0x1019], [0x104E]),
+    _MyanmarKeySpec('r1c5', [0x1021], [0x1024]),
+    _MyanmarKeySpec('r1c6', [0x1015], [0x104C]),
+    _MyanmarKeySpec('r1c7', [0x1000], [0x1025]),
+    _MyanmarKeySpec('r1c8', [0x1004], [0x104D]),
+    _MyanmarKeySpec('r1c9', [0x101E], [0x103F]),
+    _MyanmarKeySpec('r1c10', [0x1005], [0x100F]),
+  ],
+  [
+    _MyanmarKeySpec('r2c1', [0x1031], [0x1017]),
+    _MyanmarKeySpec('r2c2', [0x103B], [0x1009]),
+    _MyanmarKeySpec('r2c3', [0x102D], [0x1026]),
+    _MyanmarKeySpec('r2c4', [0x103A], [0x1004, 0x103A, 0x1039]),
+    _MyanmarKeySpec('r2c5', [0x102B], [0x1029]),
+    _MyanmarKeySpec('r2c6', [0x1037], [0x102A]),
+    _MyanmarKeySpec('r2c7', [0x103C], [0x1027]),
+    _MyanmarKeySpec('r2c8', [0x102F], [0x1013]),
+    _MyanmarKeySpec('r2c9', [0x1030], [0x1002]),
+    _MyanmarKeySpec('r2c10', [0x1038], [0x104F]),
+  ],
+  [
+    _MyanmarKeySpec('r3c1', [0x1016], [0x1007]),
+    _MyanmarKeySpec('r3c2', [0x1011], [0x100C]),
+    _MyanmarKeySpec('r3c3', [0x1001], [0x1003]),
+    _MyanmarKeySpec('r3c4', [0x101C], [0x1020]),
+    _MyanmarKeySpec('r3c5', [0x1018], [0x100D]),
+    _MyanmarKeySpec('r3c6', [0x100A], [0x100E]),
+    _MyanmarKeySpec('r3c7', [0x102C], [0x1031, 0x102C]),
+    _MyanmarKeySpec('r3c8', [0x101A], [0x102D, 0x102F]),
+    _MyanmarKeySpec('r3c9', [0x101B], [0x104A]),
+    _MyanmarKeySpec('r3c10', [0x101F], [0x104B]),
+  ],
+  [
+    _MyanmarKeySpec('r4c1', [0x101D], [0x1031, 0x102B]),
+    _MyanmarKeySpec('r4c2', [0x103E], [0x1031, 0x102B, 0x103A]),
+    _MyanmarKeySpec('r4c3', [0x102E], [0x1031, 0x102C, 0x103A]),
+    _MyanmarKeySpec('r4c4', [0x1039], [0x102F, 0x1036]),
+    _MyanmarKeySpec('r4c5', [0x103D], [0x103B, 0x103E]),
+    _MyanmarKeySpec('r4c6', [0x1036], [0x103D, 0x103E]),
+    _MyanmarKeySpec('r4c7', [0x1032], [0x102D, 0x102F, 0x1000, 0x103A]),
+    _MyanmarKeySpec('r4c8', [0x1012], [0x1004, 0x103A]),
+  ],
 ];
 
 const _symbolRow1 = <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -38,11 +102,17 @@ const _symbolRow3 = <String>['-', '_', '@', '+', '(', ')', '/', '*', '&', '္']
 const _symbolRow4 = <String>['။', '၊', '.', ',', ':', ';', '!', '?', '%'];
 
 const _keyboardFallback = <String>['NotoSansMyanmar'];
+const _gboardPanel = Color(0xFF263238);
+const _gboardKey = Color(0xFF3F4A50);
+const _gboardSpecialKey = Color(0xFF303A40);
+const _gboardForeground = Color(0xFFE1E6E8);
+const _gboardAccent = Color(0xFF80CBC4);
+const _gboardAccentForeground = Color(0xFF102522);
 
-const double _toolbarHeight = 30;
+const double _toolbarHeight = 48;
 const double _toolbarGap = 6;
 const double _bottomGap = 6;
-const double _bottomRowHeight = 42;
+const double _bottomRowHeight = 48;
 const double _rowGap = 4;
 const double _keyGap = 4;
 const double _sidePadding = 8;
@@ -84,6 +154,12 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   KeyboardLanguage _language = KeyboardLanguage.english;
   _KeyboardPage _page = _KeyboardPage.letters;
   bool _shift = false;
+  Size? _numberSize;
+  Offset? _numberPosition;
+  bool _numberManuallyPositioned = false;
+  bool get _numberMode =>
+      _field?.widget.keyboardType.index == TextInputType.number.index ||
+      _field?.widget.keyboardType == TextInputType.phone;
   EditableTextState? _field;
   Rect? _fieldRect;
   Size? _preferredSize;
@@ -140,10 +216,22 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
 
       final x = number('dx'), y = number('dy');
       final width = number('width'), height = number('height');
+      final numberWidth = number('numberWidth'),
+          numberHeight = number('numberHeight');
+      final numberX = number('numberX'), numberY = number('numberY');
       _enabled.removeListener(_onEnabledChanged);
       _enabled.value = prefs['enabled'] != false;
       _enabled.addListener(_onEnabledChanged);
       setState(() {
+        if (numberWidth != null &&
+            numberHeight != null &&
+            numberWidth > 0 &&
+            numberHeight > 0) {
+          _numberSize = Size(numberWidth, numberHeight);
+        }
+        if (numberX != null && numberY != null) {
+          _numberPosition = Offset(numberX, numberY);
+        }
         if (prefs['language'] == 'my') _language = KeyboardLanguage.myanmar;
         if (x != null && y != null) _position = Offset(x, y);
         if (width != null && height != null && width > 0 && height > 0) {
@@ -159,6 +247,10 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     _customized = true;
     final json = jsonEncode({
       'enabled': _enabled.value,
+      'numberWidth': _numberSize?.width,
+      'numberHeight': _numberSize?.height,
+      'numberX': _numberPosition?.dx,
+      'numberY': _numberPosition?.dy,
       'language': _language == KeyboardLanguage.myanmar ? 'my' : 'en',
       'dx': _position?.dx,
       'dy': _position?.dy,
@@ -190,6 +282,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     setState(() {
       _field = field;
       _fieldRect = null;
+      _numberManuallyPositioned = false;
       _pendingE = null;
       _dragging = false;
       _minimized = false;
@@ -264,6 +357,13 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   }
 
   void _insertText(String text) {
+    if (_numberMode && !RegExp(r'^[0-9]+$').hasMatch(text)) return;
+    for (final rune in text.runes) {
+      _insertCodePoint(String.fromCharCode(rune));
+    }
+  }
+
+  void _insertCodePoint(String character) {
     final state = _focusedEditable();
     if (state == null) return;
     final value = state.textEditingValue;
@@ -272,30 +372,53 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     final start = selection.isValid ? selection.start.clamp(0, length) : length;
     final end = selection.isValid ? selection.end.clamp(start, length) : length;
     final before = value.text.substring(0, start);
-    final pending = _pendingE;
-    _pendingE = null;
-    // Keep the visual-order ေ key usable while storing logical Unicode.
-    if (text == 'ေ' && !RegExp(r'[က-အျ-ှ]$').hasMatch(before)) {
-      _pendingE = start + 1;
-    } else if (start == end &&
-        before.endsWith('ေ') &&
-        ((pending == start && RegExp(r'^[က-အ]$').hasMatch(text)) ||
-            RegExp(r'^[ျ-ှ]$').hasMatch(text))) {
+    final beforeRunes = before.runes.toList();
+    final nextRune = character.runes.first;
+
+    if (start == end &&
+        beforeRunes.isNotEmpty &&
+        beforeRunes.last == 0x1031 &&
+        _pendingE == start &&
+        _isMyanmarBase(nextRune)) {
+      // Gboard displays ေ before its consonant, but Unicode stores it after.
       _setEditingValue(
         state,
-        value.text.replaceRange(start - 1, start, '$textေ'),
-        start + text.length,
+        value.text.replaceRange(start - 1, start, '$characterေ'),
+        start + character.length,
       );
+      _pendingE = null;
       return;
     }
-    final updatedText = value.text.replaceRange(start, end, text);
+
+    if (start == end &&
+        beforeRunes.length >= 2 &&
+        beforeRunes.last == 0x1031 &&
+        _isMyanmarBaseOrMedial(beforeRunes[beforeRunes.length - 2]) &&
+        _isMyanmarMedial(nextRune)) {
+      // Medials are stored before vowel signs, including prebase ေ.
+      _setEditingValue(
+        state,
+        value.text.replaceRange(start - 1, start, '$characterေ'),
+        start + character.length,
+      );
+      _pendingE = null;
+      return;
+    }
+
+    final updatedText = value.text.replaceRange(start, end, character);
     state.userUpdateTextEditingValue(
       TextEditingValue(
         text: updatedText,
-        selection: TextSelection.collapsed(offset: start + text.length),
+        selection: TextSelection.collapsed(offset: start + character.length),
       ),
       SelectionChangedCause.keyboard,
     );
+    if (nextRune == 0x1031 &&
+        (beforeRunes.isEmpty || !_isMyanmarBaseOrMedial(beforeRunes.last))) {
+      _pendingE = start + character.length;
+    } else {
+      _pendingE = null;
+    }
   }
 
   void _backspace() {
@@ -315,16 +438,52 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     }
     if (start == 0) return;
 
-    final before = text.substring(0, start).runes.toList();
-    if (before.isEmpty) return;
-    before.removeLast();
-    final newBefore = String.fromCharCodes(before);
+    final beforeRunes = text.substring(0, start).runes.toList();
+    if (beforeRunes.isEmpty) return;
+    final lastIndex = beforeRunes.length - 1;
+    var clusterStart = lastIndex;
+
+    if (_isMyanmarMark(beforeRunes[clusterStart])) {
+      while (clusterStart > 0 && _isMyanmarMark(beforeRunes[clusterStart])) {
+        clusterStart--;
+      }
+    }
+    if (_isMyanmarBase(beforeRunes[clusterStart])) {
+      // Remove a consonant stack joined with virama as one unit.
+      while (clusterStart >= 2 &&
+          beforeRunes[clusterStart - 1] == 0x1039 &&
+          _isMyanmarBase(beforeRunes[clusterStart - 2])) {
+        clusterStart -= 2;
+      }
+      // Kinzi (င + asat + virama) belongs to the same grapheme cluster.
+      if (clusterStart >= 3 &&
+          beforeRunes[clusterStart - 3] == 0x1004 &&
+          beforeRunes[clusterStart - 2] == 0x103A &&
+          beforeRunes[clusterStart - 1] == 0x1039) {
+        clusterStart -= 3;
+      }
+    } else {
+      // A dangling combining mark after non-Myanmar text should not delete
+      // the Latin/emoji character before it.
+      clusterStart = lastIndex;
+    }
+    final deleteStart = String.fromCharCodes(beforeRunes.take(clusterStart))
+        .length;
     _setEditingValue(
       state,
-      newBefore + text.substring(start),
-      newBefore.length,
+      text.replaceRange(deleteStart, end, ''),
+      deleteStart,
     );
   }
+
+  static bool _isMyanmarBase(int rune) => rune >= 0x1000 && rune <= 0x102A;
+
+  static bool _isMyanmarMedial(int rune) => rune >= 0x103B && rune <= 0x103E;
+
+  static bool _isMyanmarMark(int rune) => rune >= 0x102B && rune <= 0x103E;
+
+  static bool _isMyanmarBaseOrMedial(int rune) =>
+      _isMyanmarBase(rune) || _isMyanmarMedial(rune);
 
   void _setEditingValue(EditableTextState state, String text, int offset) {
     state.userUpdateTextEditingValue(
@@ -370,7 +529,14 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       _lastScreenSize,
       _lastPanelSize,
     );
-    setState(() => _position = next);
+    setState(() {
+      if (_numberMode) {
+        _numberPosition = next;
+        _numberManuallyPositioned = true;
+      } else {
+        _position = next;
+      }
+    });
   }
 
   void _handleDragEnd([DragEndDetails? details]) {
@@ -386,13 +552,20 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
 
   Size _fitSize(Size size, Size screen) {
     final maxWidth = screen.width;
+    final minimumHeight =
+        (_numberMode
+                ? 12 + 48 + 4 * 48
+                : _verticalChrome + (_rowCount - 1) * _rowGap + _rowCount * 48)
+            .toDouble();
+    final heightFraction = .84;
     final maxHeight = math.min(
       screen.height,
-      math.max(188.0, screen.height * .62),
+      math.max(minimumHeight, screen.height * heightFraction),
     );
+    final minHeight = math.min(minimumHeight, maxHeight).toDouble();
     return Size(
       size.width.clamp(math.min(288.0, maxWidth), maxWidth),
-      size.height.clamp(math.min(188.0, maxHeight), maxHeight),
+      size.height.clamp(minHeight, maxHeight).toDouble(),
     );
   }
 
@@ -403,25 +576,38 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       _lastScreenSize,
     );
     setState(() {
-      _preferredSize = size;
-      _position = _clampPosition(
+      if (_numberMode) {
+        _numberSize = size;
+      } else {
+        _preferredSize = size;
+      }
+      final nextPosition = _clampPosition(
         _resizeOrigin - Offset(0, size.height),
         _lastScreenSize,
         size,
       );
+      if (_numberMode) {
+        _numberPosition = nextPosition;
+        _numberManuallyPositioned = true;
+      } else {
+        _position = nextPosition;
+      }
     });
   }
 
   // Automatic movement is temporary. Only a manual drag changes the saved anchor.
   Rect _placePanel(Size screen, Size size) {
-    final anchor =
-        _position ??
-        Offset(
-          (screen.width - size.width) * .16,
-          screen.height - size.height - 12,
-        );
-    final preferred = _clampPosition(anchor, screen, size);
     final field = _fieldRect;
+    final anchor = _numberMode && field != null && !_numberManuallyPositioned
+        ? _numberPanelAnchor(field, screen, size)
+        : (_numberMode ? _numberPosition : _position) ??
+              Offset(
+                _numberMode
+                    ? screen.width - size.width - 12
+                    : (screen.width - size.width) * .16,
+                screen.height - size.height - 12,
+              );
+    final preferred = _clampPosition(anchor, screen, size);
     if (_dragging || field == null || !(preferred & size).overlaps(field)) {
       return preferred & size;
     }
@@ -450,6 +636,40 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
         Size(size.width, height);
   }
 
+  Offset _numberPanelAnchor(Rect field, Size screen, Size panel) {
+    final left = field.left - panel.width - 8;
+    final right = field.right + 8;
+    final center = field.center.dx - panel.width / 2;
+    final below = field.bottom + 8;
+    final above = field.top - panel.height - 8;
+    final centeredY = field.center.dy - panel.height / 2;
+    final saleQuantity =
+        _field?.widget.focusNode.debugLabel == 'pos-sale-quantity';
+    final candidates = saleQuantity
+        ? [
+            Offset(center, below),
+            Offset(left, below),
+            Offset(right, below),
+            Offset(center, above),
+            Offset(left, above),
+            Offset(right, above),
+          ]
+        : [
+            Offset(left, below),
+            Offset(right, below),
+            Offset(center, below),
+            Offset(left, above),
+            Offset(right, above),
+            Offset(center, above),
+          ];
+    candidates.addAll([Offset(left, centeredY), Offset(right, centeredY)]);
+    for (final candidate in candidates) {
+      final position = _clampPosition(candidate, screen, panel);
+      if (!(position & panel).overlaps(field)) return position;
+    }
+    return _clampPosition(candidates.first, screen, panel);
+  }
+
   int get _rowCount =>
       _page == _KeyboardPage.symbols || _language == KeyboardLanguage.myanmar
       ? 4
@@ -466,7 +686,11 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
         builder: (context, constraints) {
           final screen = constraints.biggest;
           final validScreen = screen.width >= 260 && screen.height >= 145;
-          final showKeyboard = validScreen && _enabled.value && _field != null;
+          final showKeyboard =
+              validScreen &&
+              _enabled.value &&
+              _field != null &&
+              (!_numberMode || _fieldRect != null);
           if (!showKeyboard) {
             return Stack(fit: StackFit.expand, children: [widget.child]);
           }
@@ -479,9 +703,17 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
 
           _measureField();
           final rows = _rowCount;
-          final preferred =
-              _preferredSize ??
-              Size(math.min(416, screen.width - 12), rows == 4 ? 264 : 224);
+          final preferred = _numberMode
+              ? (_numberSize ??
+                    Size(
+                      math.min(440, screen.width * .46),
+                      screen.height * .62,
+                    ))
+              : (_preferredSize ??
+                    Size(
+                      math.min(960, screen.width - 16),
+                      rows == 4 ? 480 : 400,
+                    ));
           final rect = _placePanel(screen, _fitSize(preferred, screen));
           final panelSize = rect.size;
           final position = rect.topLeft;
@@ -490,6 +722,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           final keyHeight =
               (panelSize.height - _verticalChrome - (rows - 1) * _rowGap) /
               rows;
+          final keyButtonHeight = keyHeight.clamp(0.0, 48.0).toDouble();
           _currentPosition = position;
           _lastScreenSize = screen;
           _lastPanelSize = panelSize;
@@ -498,13 +731,33 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
             fit: StackFit.expand,
             children: [
               widget.child,
-              _buildPanel(
-                context,
-                position: position,
-                panelSize: panelSize,
-                keyWidth: keyWidth,
-                keyHeight: keyHeight,
-              ),
+              if (_numberMode)
+                Positioned(
+                  left: position.dx,
+                  top: position.dy,
+                  width: panelSize.width,
+                  height: panelSize.height,
+                  child: NumberKeyboardPanel(
+                    onDigit: _insertText,
+                    onBackspace: _backspace,
+                    onDone: _submit,
+                    onHide: () => FocusManager.instance.primaryFocus?.unfocus(),
+                    onDragStart: _handleDragStart,
+                    onDragUpdate: _handleDragUpdate,
+                    onDragEnd: _handleDragEnd,
+                    onResizeStart: _resizeStartDrag,
+                    onResizeUpdate: _resize,
+                  ),
+                )
+              else
+                _buildPanel(
+                  context,
+                  position: position,
+                  panelSize: panelSize,
+                  keyWidth: keyWidth,
+                  keyHeight: keyHeight,
+                  keyButtonHeight: keyButtonHeight,
+                ),
             ],
           );
         },
@@ -518,13 +771,13 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     required Size panelSize,
     required double keyWidth,
     required double keyHeight,
+    required double keyButtonHeight,
   }) {
-    final scheme = Theme.of(context).colorScheme;
-    final panelColor = scheme.surfaceContainerHigh;
-    final specialKeyColor = scheme.surfaceContainerHighest;
-    final keyColor = scheme.surface;
-    final keyForeground = scheme.onSurface;
-    final specialForeground = scheme.onSurfaceVariant;
+    const panelColor = _gboardPanel;
+    const specialKeyColor = _gboardSpecialKey;
+    const keyColor = _gboardKey;
+    const keyForeground = _gboardForeground;
+    const specialForeground = _gboardForeground;
 
     Widget buildKey({
       required String keyId,
@@ -532,6 +785,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       VoidCallback? onLongPress,
       String? label,
       IconData? icon,
+      String? hint,
       double fontSize = 22,
       Color? background,
       Color? foreground,
@@ -540,6 +794,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
         key: Key('key-$keyId'),
         label: label,
         icon: icon,
+        hint: hint,
         fontSize: fontSize,
         background: background ?? keyColor,
         foreground: foreground ?? keyForeground,
@@ -548,21 +803,13 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       );
     }
 
-    Widget letterKey(String letter, {bool myanmar = false, String? alternate}) {
-      final display = myanmar
-          ? letter
-          : (_shift ? letter.toUpperCase() : letter);
+    Widget englishKey(String letter) {
+      final display = _shift ? letter.toUpperCase() : letter;
       return buildKey(
         keyId: letter,
         label: display,
-        onLongPress: alternate == null ? null : () => _insertText(alternate),
-        fontSize: myanmar ? 21 : 23,
-        onTap: myanmar
-            ? () {
-                _insertText(letter);
-                if (_shift) setState(() => _shift = false);
-              }
-            : () => _typeEnglishLetter(letter),
+        fontSize: 23,
+        onTap: () => _typeEnglishLetter(letter),
       );
     }
 
@@ -583,7 +830,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           spacing: _keyGap,
           children: [
             for (final key in keys)
-              SizedBox(width: keyWidth, height: keyHeight, child: key),
+              SizedBox(width: keyWidth, height: keyButtonHeight, child: key),
           ],
         ),
       );
@@ -612,8 +859,8 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       ]);
     } else if (_language == KeyboardLanguage.english) {
       rowWidgets.addAll([
-        fixedRow([for (final letter in _englishRow1) letterKey(letter)]),
-        fixedRow([for (final letter in _englishRow2) letterKey(letter)]),
+        fixedRow([for (final letter in _englishRow1) englishKey(letter)]),
+        fixedRow([for (final letter in _englishRow2) englishKey(letter)]),
         SizedBox(
           height: keyHeight,
           child: Row(
@@ -621,43 +868,67 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
             children: [
               Expanded(
                 flex: 3,
-                child: buildKey(
-                  keyId: 'shift',
-                  icon: Icons.keyboard_capslock_rounded,
-                  background: _shift
-                      ? scheme.primaryContainer
-                      : specialKeyColor,
-                  foreground: _shift
-                      ? scheme.onPrimaryContainer
-                      : specialForeground,
-                  onTap: _toggleShift,
+                child: SizedBox(
+                  height: keyButtonHeight,
+                  child: buildKey(
+                    keyId: 'shift',
+                    icon: Icons.keyboard_capslock_rounded,
+                    background: _shift ? _gboardAccent : specialKeyColor,
+                    foreground: _shift
+                        ? _gboardAccentForeground
+                        : specialForeground,
+                    onTap: _toggleShift,
+                  ),
                 ),
               ),
               for (final letter in _englishRow3)
-                Expanded(flex: 2, child: letterKey(letter)),
-              Expanded(flex: 3, child: backspaceKey()),
+                Expanded(
+                  flex: 2,
+                  child: SizedBox(
+                    height: keyButtonHeight,
+                    child: englishKey(letter),
+                  ),
+                ),
+              Expanded(
+                flex: 3,
+                child: SizedBox(height: keyButtonHeight, child: backspaceKey()),
+              ),
             ],
           ),
         ),
       ]);
     } else {
-      final layout = _shift ? _myanmarShiftRows : _myanmarRows;
-      for (var i = 0; i < layout.length; i++) {
-        final last = i == layout.length - 1;
+      for (var i = 0; i < _myanmarKeyRows.length; i++) {
+        final row = _myanmarKeyRows[i];
+        final last = i == _myanmarKeyRows.length - 1;
         rowWidgets.add(
           fixedRow([
             if (last)
               buildKey(
                 keyId: 'shift',
                 icon: Icons.keyboard_capslock_rounded,
-                background: _shift ? scheme.primaryContainer : specialKeyColor,
+                background: _shift ? _gboardAccent : specialKeyColor,
+                foreground: _shift
+                    ? _gboardAccentForeground
+                    : specialForeground,
                 onTap: _toggleShift,
               ),
-            for (var j = 0; j < layout[i].length; j++)
-              letterKey(
-                layout[i][j],
-                myanmar: true,
-                alternate: _shift ? null : _myanmarShiftRows[i][j],
+            for (var j = 0; j < row.length; j++)
+              KeyedSubtree(
+                key: ValueKey('myanmar-${row[j].id}'),
+                child: buildKey(
+                  keyId: row[j].text(_shift),
+                  label: row[j].text(_shift),
+                  hint: i == 0 ? _myanmarNumberHints[j] : null,
+                  fontSize: 21,
+                  onLongPress: _shift
+                      ? null
+                      : () => _insertText(row[j].alternateText),
+                  onTap: () {
+                    _insertText(row[j].text(_shift));
+                    if (_shift) setState(() => _shift = false);
+                  },
+                ),
               ),
             if (last) backspaceKey(),
           ]),
@@ -692,7 +963,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                 children: [
                   SizedBox(
                     height: _toolbarHeight,
-                    child: _buildToolbar(context, scheme),
+                    child: _buildToolbar(context),
                   ),
                   const SizedBox(height: _toolbarGap),
                   for (var index = 0; index < rowWidgets.length; index++) ...[
@@ -704,7 +975,6 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                     height: _bottomRowHeight,
                     child: _buildBottomRow(
                       context,
-                      scheme,
                       keyColor: keyColor,
                       keyForeground: keyForeground,
                       specialKeyColor: specialKeyColor,
@@ -720,7 +990,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     );
   }
 
-  Widget _buildToolbar(BuildContext context, ColorScheme scheme) {
+  Widget _buildToolbar(BuildContext context) {
     final languageLabel = _language == KeyboardLanguage.english
         ? 'English'
         : 'မြန်မာ';
@@ -743,7 +1013,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                         ? Icons.dialpad_rounded
                         : Icons.keyboard_alt_outlined,
                     size: 16,
-                    color: scheme.onSurfaceVariant,
+                    color: _gboardForeground,
                   ),
                   const SizedBox(width: 5),
                   Flexible(
@@ -756,7 +1026,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
+                        color: _gboardForeground,
                         fontFamilyFallback: _keyboardFallback,
                       ),
                     ),
@@ -769,43 +1039,17 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
             width: MediaQuery.sizeOf(context).width < 360 ? 32 : 58,
             height: 22,
             decoration: BoxDecoration(
-              color: scheme.onSurface.withValues(alpha: 0.1),
+              color: _gboardForeground.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(11),
             ),
             alignment: Alignment.center,
             child: Icon(
               Icons.drag_indicator_rounded,
               size: 18,
-              color: scheme.onSurfaceVariant,
+              color: _gboardForeground,
             ),
           ),
           const SizedBox(width: 6),
-          Container(
-            height: 24,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: scheme.onSurface.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _LanguageChip(
-                  key: const Key('keyboard-language-en'),
-                  label: 'EN',
-                  selected: _language == KeyboardLanguage.english,
-                  onTap: () => _setLanguage(KeyboardLanguage.english),
-                ),
-                _LanguageChip(
-                  key: const Key('keyboard-language-my'),
-                  label: 'မြန်မာ',
-                  selected: _language == KeyboardLanguage.myanmar,
-                  onTap: () => _setLanguage(KeyboardLanguage.myanmar),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 4),
           _ToolbarIconButton(
             key: const Key('keyboard-minimize'),
             icon: Icons.keyboard_hide_rounded,
@@ -827,7 +1071,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                 child: Icon(
                   Icons.open_in_full_rounded,
                   size: 18,
-                  color: scheme.primary,
+                  color: _gboardAccent,
                 ),
               ),
             ),
@@ -838,67 +1082,95 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   }
 
   Widget _buildBottomRow(
-    BuildContext context,
-    ColorScheme scheme, {
+    BuildContext context, {
     required Color keyColor,
     required Color keyForeground,
     required Color specialKeyColor,
     required Color specialForeground,
   }) {
+    final myanmar = _language == KeyboardLanguage.myanmar;
     final toggleLabel = _page == _KeyboardPage.symbols
         ? (_language == KeyboardLanguage.english ? 'ABC' : 'ကခ')
-        : '?123';
-    final punctuation =
-        _language == KeyboardLanguage.myanmar && _page == _KeyboardPage.letters
-        ? '။'
-        : '.';
-    final spaceLabel = _language == KeyboardLanguage.english
-        ? 'space'
-        : 'ကွက်လပ်';
+        : (myanmar ? '?၁၂' : '?123');
+    final punctuation = myanmar ? '၊' : '.';
+    final spaceLabel = myanmar ? 'မြန်မာ' : 'English';
+    final action = _field?.widget.textInputAction;
+    final actionIcon = action == TextInputAction.search
+        ? Icons.search_rounded
+        : action == TextInputAction.send
+        ? Icons.send_rounded
+        : Icons.keyboard_return_rounded;
     return Row(
       spacing: _keyGap,
       children: [
         Expanded(
-          flex: 11,
+          flex: 13,
           child: _KeyboardKey(
             key: const Key('key-symbols-toggle'),
             label: toggleLabel,
             fontSize: 14,
             background: specialKeyColor,
             foreground: specialForeground,
+            borderRadius: 24,
             onTap: _toggleSymbols,
           ),
         ),
         Expanded(
-          flex: 50,
+          flex: 9,
+          child: _KeyboardKey(
+            key: const Key('key-emoji'),
+            icon: Icons.emoji_emotions_outlined,
+            background: specialKeyColor,
+            foreground: specialForeground,
+            borderRadius: 18,
+            onTap: () => _insertText('😊'),
+          ),
+        ),
+        Expanded(
+          flex: 9,
+          child: _KeyboardKey(
+            key: const Key('key-language-toggle'),
+            icon: Icons.language_rounded,
+            background: specialKeyColor,
+            foreground: specialForeground,
+            borderRadius: 18,
+            onTap: () => _setLanguage(
+              myanmar ? KeyboardLanguage.english : KeyboardLanguage.myanmar,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 42,
           child: _KeyboardKey(
             key: const Key('key-space'),
             label: spaceLabel,
             fontSize: 14,
             background: keyColor,
             foreground: keyForeground,
+            borderRadius: 16,
             onTap: () => _insertText(' '),
           ),
         ),
         Expanded(
-          flex: 9,
+          flex: 8,
           child: _KeyboardKey(
             key: const Key('key-period'),
             label: punctuation,
             fontSize: 23,
-            background: keyColor,
-            foreground: keyForeground,
+            background: specialKeyColor,
+            foreground: specialForeground,
+            borderRadius: 18,
             onTap: () => _insertText(punctuation),
-            onLongPress: punctuation == '။' ? () => _insertText('၊') : null,
           ),
         ),
         Expanded(
-          flex: 13,
+          flex: 14,
           child: _KeyboardKey(
             key: const Key('key-enter'),
-            icon: Icons.keyboard_return_rounded,
-            background: scheme.primary,
-            foreground: scheme.onPrimary,
+            icon: actionIcon,
+            background: _gboardAccent,
+            foreground: _gboardAccentForeground,
+            borderRadius: 24,
             onTap: _submit,
           ),
         ),
@@ -907,7 +1179,6 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   }
 
   Widget _buildRestorePill(BuildContext context, Size screen) {
-    final scheme = Theme.of(context).colorScheme;
     const pillSize = Size(188, 44);
     final defaultPosition = Offset(
       (screen.width - pillSize.width) / 2,
@@ -929,7 +1200,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       child: TextFieldTapRegion(
         child: ExcludeFocus(
           child: Material(
-            color: scheme.surfaceContainerHigh,
+            color: _gboardPanel,
             elevation: 8,
             shadowColor: Colors.black.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(22),
@@ -945,7 +1216,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                     Icon(
                       Icons.keyboard_rounded,
                       size: 19,
-                      color: scheme.onSurfaceVariant,
+                      color: _gboardForeground,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -956,7 +1227,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: scheme.onSurface,
+                          color: _gboardForeground,
                           fontFamilyFallback: _keyboardFallback,
                         ),
                       ),
@@ -964,7 +1235,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                     Icon(
                       Icons.keyboard_arrow_up_rounded,
                       size: 20,
-                      color: scheme.onSurfaceVariant,
+                      color: _gboardForeground,
                     ),
                   ],
                 ),
@@ -984,14 +1255,18 @@ class _KeyboardKey extends StatelessWidget {
     required this.onTap,
     this.label,
     this.icon,
+    this.hint,
     this.fontSize = 22,
+    this.borderRadius = 11,
     this.onLongPress,
     super.key,
   });
 
   final String? label;
   final IconData? icon;
+  final String? hint;
   final double fontSize;
+  final double borderRadius;
   final VoidCallback? onLongPress;
   final Color background;
   final Color foreground;
@@ -1001,76 +1276,53 @@ class _KeyboardKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = icon != null
         ? Icon(icon, size: 21, color: foreground)
-        : Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label!,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w500,
-                  height: 1.05,
-                  color: foreground,
-                  fontFamilyFallback: _keyboardFallback,
+        : Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label!,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: fontSize,
+                      fontWeight: FontWeight.w500,
+                      height: 1.05,
+                      color: foreground,
+                      fontFamilyFallback: _keyboardFallback,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              if (hint != null)
+                Positioned(
+                  top: 2,
+                  right: 4,
+                  child: Text(
+                    hint!,
+                    style: TextStyle(
+                      fontSize: 9,
+                      height: 1,
+                      color: foreground.withValues(alpha: .72),
+                    ),
+                  ),
+                ),
+            ],
           );
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(borderRadius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         canRequestFocus: false,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(borderRadius),
         splashColor: foreground.withValues(alpha: 0.12),
         highlightColor: foreground.withValues(alpha: 0.08),
         onTap: onTap,
         onLongPress: onLongPress,
         child: Center(child: child),
-      ),
-    );
-  }
-}
-
-class _LanguageChip extends StatelessWidget {
-  const _LanguageChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected ? scheme.primary : Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        canRequestFocus: false,
-        borderRadius: BorderRadius.circular(6),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              height: 1.1,
-              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
-              fontFamilyFallback: _keyboardFallback,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1090,7 +1342,6 @@ class _ToolbarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final button = Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(8),
@@ -1102,7 +1353,7 @@ class _ToolbarIconButton extends StatelessWidget {
         child: SizedBox(
           width: 28,
           height: 28,
-          child: Icon(icon, size: 17, color: scheme.onSurfaceVariant),
+          child: Icon(icon, size: 17, color: _gboardForeground),
         ),
       ),
     );

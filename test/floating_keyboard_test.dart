@@ -86,48 +86,93 @@ void main() {
     expect(find.byKey(const Key('floating-keyboard')), findsNothing);
   });
 
-  testWidgets('Myanmar layout inserts Unicode and backspace undoes one key', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1100, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'Myanmar layout inserts Unicode and backspace removes a cluster',
+    (tester) async {
+      tester.view.physicalSize = const Size(1100, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final controller = TextEditingController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(_testApp(controller: controller));
-    await _openKeyboard(tester);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_testApp(controller: controller));
+      await _openKeyboard(tester);
 
-    await tester.tap(find.byKey(const Key('keyboard-language-my')));
-    await tester.pump();
-    expect(find.byKey(const Key('key-က')), findsOneWidget);
-    expect(find.byKey(const Key('key-symbol-1')), findsNothing);
+      await tester.tap(find.byKey(const Key('key-language-toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('key-က')), findsOneWidget);
+      expect(find.byKey(const Key('key-symbol-1')), findsNothing);
+      expect(find.byKey(const Key('myanmar-r1c1')), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.byKey(const Key('key-emoji')), findsOneWidget);
+      expect(find.byKey(const Key('key-language-toggle')), findsOneWidget);
+      expect(find.byKey(const Key('key-space')), findsOneWidget);
+      expect(
+        tester
+            .widget<Material>(find.byKey(const Key('floating-keyboard')))
+            .color,
+        const Color(0xFF263238),
+      );
 
-    for (final key in ['မ', 'ြ', 'န', '်', 'မ', 'ာ']) {
-      await _tapKey(tester, key);
-    }
-    expect(controller.text, 'မြန်မာ');
+      for (final key in ['မ', 'ြ', 'န', '်', 'မ', 'ာ']) {
+        await _tapKey(tester, key);
+      }
+      expect(controller.text, 'မြန်မာ');
 
-    await _tapKey(tester, 'backspace');
-    expect(controller.text, 'မြန်မ');
+      await _tapKey(tester, 'backspace');
+      expect(controller.text, 'မြန်');
 
-    controller.value = const TextEditingValue(
-      text: '',
-      selection: TextSelection.collapsed(offset: 0),
-    );
-    await tester.pump();
-    for (final key in ['က', 'ျ', 'ာ']) {
-      await _tapKey(tester, key);
-    }
-    expect(controller.text, 'ကျာ');
-    await _tapKey(tester, 'space');
-    expect(controller.text, 'ကျာ ');
+      controller.value = const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+      await tester.pump();
+      for (final key in ['က', 'ျ', 'ာ']) {
+        await _tapKey(tester, key);
+      }
+      expect(controller.text, 'ကျာ');
+      await _tapKey(tester, 'space');
+      expect(controller.text, 'ကျာ ');
 
-    await tester.tap(find.byKey(const Key('keyboard-language-en')));
-    await tester.pump();
-    expect(find.byKey(const Key('key-q')), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const Key('key-language-toggle')));
+      await tester.pump();
+      expect(find.byKey(const Key('key-q')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Myanmar prebase vowel reorders around selection and backspace removes cluster',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_testApp(controller: controller));
+      await _openKeyboard(tester);
+      await tester.tap(find.byKey(const Key('key-language-toggle')));
+      await tester.pumpAndSettle();
+      controller.value = const TextEditingValue(
+        text: 'AxyZ',
+        selection: TextSelection(baseOffset: 1, extentOffset: 3),
+      );
+      await tester.pump();
+
+      for (final key in ['ေ', 'က', 'ျ', 'ာ']) {
+        await _tapKey(tester, key);
+      }
+      expect(controller.text, 'AကျောZ');
+      expect(controller.selection.baseOffset, 5);
+
+      await _tapKey(tester, 'backspace');
+      expect(controller.text, 'AZ');
+      expect(controller.selection.baseOffset, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('floating keyboard can be dragged, minimized, and restored', (
     tester,
@@ -146,10 +191,10 @@ void main() {
     final handle = find.byKey(const Key('keyboard-drag-handle'));
     final initial = tester.getRect(panel);
 
-    await tester.drag(handle, const Offset(-90, -120));
+    await tester.drag(handle, const Offset(60, -120));
     await tester.pumpAndSettle();
     final moved = tester.getRect(panel);
-    expect(moved.left, closeTo(initial.left - 90, 1));
+    expect(moved.left, closeTo(initial.left + 60, 1));
     expect(moved.top, closeTo(initial.top - 120, 1));
 
     await tester.drag(handle, const Offset(5000, 5000));
@@ -241,7 +286,7 @@ void main() {
     expect(englishRect.right, lessThanOrEqualTo(1024));
     expect(englishRect.bottom, lessThanOrEqualTo(600));
 
-    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.tap(find.byKey(const Key('key-language-toggle')));
     await tester.pump();
     final myanmarRect = tester.getRect(panel);
     expect(myanmarRect.left, greaterThanOrEqualTo(0));
@@ -260,14 +305,17 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(_testApp(controller: controller));
     await _openKeyboard(tester);
-    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.tap(find.byKey(const Key('key-language-toggle')));
     await tester.pumpAndSettle();
     for (final key in ['ေ', 'က', 'ျ', 'ာ', 'င', '်', 'း']) {
       await _tapKey(tester, key);
     }
     expect(controller.text, 'ကျောင်း');
     await _tapKey(tester, 'shift');
+    expect(find.byKey(const Key('key-ဈ')), findsOneWidget);
+    expect(find.byKey(const Key('myanmar-r1c1')), findsOneWidget);
     await _tapKey(tester, 'ဈ');
+    expect(find.byKey(const Key('key-ဆ')), findsOneWidget);
     await tester.longPress(find.byKey(const Key('key-ဆ')));
     await tester.pumpAndSettle();
     expect(controller.text, 'ကျောင်းဈဈ');
@@ -320,7 +368,12 @@ void main() {
       expect(tester.getSize(panel), changed);
       await tester.showKeyboard(find.byKey(const Key('test-field')));
       await tester.pumpAndSettle();
-      expect(tester.getRect(panel).top, greaterThan(200));
+      expect(
+        tester
+            .getRect(panel)
+            .overlaps(tester.getRect(find.byKey(const Key('test-field')))),
+        isFalse,
+      );
     },
   );
 
@@ -335,7 +388,7 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(_testApp(controller: controller));
     await _openKeyboard(tester);
-    await tester.tap(find.byKey(const Key('keyboard-language-my')));
+    await tester.tap(find.byKey(const Key('key-language-toggle')));
     await tester.pumpAndSettle();
     await tester.drag(
       find.byKey(const Key('keyboard-resize-handle')),

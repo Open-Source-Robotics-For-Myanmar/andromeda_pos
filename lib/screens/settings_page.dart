@@ -17,6 +17,8 @@ class SettingsPage extends StatefulWidget {
     required this.onDataChanged,
     this.backups,
     required this.onRestored,
+    this.darkTheme = false,
+    this.onDarkThemeChanged,
     super.key,
   });
 
@@ -26,6 +28,8 @@ class SettingsPage extends StatefulWidget {
   final LocalAuthService authService;
   final LocalUser currentUser;
   final VoidCallback onDataChanged;
+  final bool darkTheme;
+  final ValueChanged<bool>? onDarkThemeChanged;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -180,6 +184,24 @@ class _SettingsPageState extends State<SettingsPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Card(
+                    elevation: 0,
+                    child: SwitchListTile(
+                      key: const Key('dark-theme-toggle'),
+                      secondary: Icon(
+                        widget.darkTheme
+                            ? Icons.dark_mode_outlined
+                            : Icons.light_mode_outlined,
+                      ),
+                      title: const Text('Dark theme'),
+                      subtitle: const Text(
+                        'Use a dark color scheme on this device.',
+                      ),
+                      value: widget.darkTheme,
+                      onChanged: widget.onDarkThemeChanged,
+                    ),
+                  ),
+                  SizedBox(height: compact ? 10 : 14),
                   if (keyboard != null) ...[
                     Card(
                       elevation: 0,

@@ -110,11 +110,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'cashier at $size');
       if (size.width >= expandedWidthBreakpoint) {
-        expect(find.byKey(const Key('pos-grouped-keypad')), findsOneWidget);
-        expect(
-          tester.getSize(find.byKey(const Key('quantity-1'))).height,
-          greaterThanOrEqualTo(48),
-        );
+        expect(find.byKey(const Key('pos-grouped-keypad')), findsNothing);
+        expect(find.byKey(const Key('pos-order-panel')), findsOneWidget);
+        for (final payment in ['Cash', 'Pay', 'Bank']) {
+          expect(
+            find.byKey(Key('payment-$payment')).hitTestable(),
+            findsOneWidget,
+          );
+        }
       } else {
         expect(find.byType(TabBar), findsOneWidget);
       }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'auth/local_auth_service.dart';
@@ -12,6 +14,11 @@ import 'widgets/floating_keyboard.dart';
 
 final _posTheme = buildPosTheme();
 final _compactPosTheme = buildPosTheme(compact: true);
+final _darkPosTheme = buildPosTheme(brightness: Brightness.dark);
+final _compactDarkPosTheme = buildPosTheme(
+  compact: true,
+  brightness: Brightness.dark,
+);
 
 class AndromedaPosApp extends StatefulWidget {
   const AndromedaPosApp({required this.repository, this.backups, super.key});
@@ -29,12 +36,40 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
   );
   late Future<bool> _hasUsers;
   LocalUser? _session;
+  bool _darkTheme = false;
 
   @override
   void initState() {
     super.initState();
     _hasUsers = _authService.hasUsers();
+    unawaited(_loadThemePreference());
     widget.backups?.start();
+  }
+
+  Future<void> _loadThemePreference() async {
+    try {
+      final preference = await widget.repository.findById(
+        'settings',
+        'ui_preferences',
+      );
+      if (mounted) {
+        setState(() => _darkTheme = preference?['darkTheme'] == true);
+      }
+    } catch (_) {
+      // Appearance preferences are optional; keep the light theme on failure.
+    }
+  }
+
+  Future<void> _setDarkTheme(bool enabled) async {
+    setState(() => _darkTheme = enabled);
+    try {
+      await widget.repository.save('settings', {
+        '_id': 'ui_preferences',
+        'darkTheme': enabled,
+      });
+    } catch (_) {
+      if (mounted) setState(() => _darkTheme = !enabled);
+    }
   }
 
   @override
@@ -49,12 +84,16 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
       title: 'Andromeda POS',
       debugShowCheckedModeBanner: false,
       theme: _posTheme,
+      darkTheme: _darkPosTheme,
+      themeMode: _darkTheme ? ThemeMode.dark : ThemeMode.light,
       builder: (context, child) {
         final compact = useCompactLayout(context);
         return DisplayFeatureSubScreen(
           anchorPoint: Offset.zero,
           child: Theme(
-            data: compact ? _compactPosTheme : _posTheme,
+            data: _darkTheme
+                ? (compact ? _compactDarkPosTheme : _darkPosTheme)
+                : (compact ? _compactPosTheme : _posTheme),
             child: FloatingKeyboardHost(
               child: child ?? const SizedBox.shrink(),
             ),
@@ -77,6 +116,8 @@ class _AndromedaPosAppState extends State<AndromedaPosApp> {
               repository: widget.repository,
               backups: widget.backups,
               user: _session!,
+              darkTheme: _darkTheme,
+              onDarkThemeChanged: _setDarkTheme,
               onSignOut: () => setState(() => _session = null),
             );
           }

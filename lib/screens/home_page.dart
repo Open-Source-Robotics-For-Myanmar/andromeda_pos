@@ -26,6 +26,8 @@ class HomePage extends StatefulWidget {
     required this.user,
     required this.onSignOut,
     this.backups,
+    this.darkTheme = false,
+    this.onDarkThemeChanged,
     super.key,
   });
 
@@ -33,6 +35,8 @@ class HomePage extends StatefulWidget {
   final PosRepository repository;
   final LocalUser user;
   final VoidCallback onSignOut;
+  final bool darkTheme;
+  final ValueChanged<bool>? onDarkThemeChanged;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -191,6 +195,8 @@ class _HomePageState extends State<HomePage> {
         authService: _authService,
         currentUser: _user,
         onDataChanged: _onDataChanged,
+        darkTheme: widget.darkTheme,
+        onDarkThemeChanged: widget.onDarkThemeChanged,
       ),
     };
   }

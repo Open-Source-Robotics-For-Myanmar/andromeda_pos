@@ -54,6 +54,95 @@ class _TestCamera implements ProductMedia, DeletableProductMedia {
 
 void main() {
   testWidgets(
+    'product dialog creates and selects a missing category and brand inline',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final service = PosService(
+        await createMemoryRepository(),
+        userId: 'owner',
+        userName: 'Owner',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPosTheme(compact: true),
+          home: Scaffold(
+            body: ProductsPage(service: service, onDataChanged: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-product-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('product-category')), findsOneWidget);
+      expect(find.byKey(const Key('add-brand-in-product')), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('add-brand-in-product')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('add-category-in-product')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('quick-category-name')),
+        'Snacks',
+      );
+      await tester.tap(find.byKey(const Key('save-inline-entity')));
+      await tester.pumpAndSettle();
+      final category = (await service.categories()).single;
+      expect(category.name, 'Snacks');
+      expect(
+        tester
+            .widget<DropdownButtonFormField<String>>(
+              find.byKey(const Key('product-category')),
+            )
+            .initialValue,
+        category.id,
+      );
+
+      await tester.tap(find.byKey(const Key('add-brand-in-product')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('quick-brand-name')),
+        'Maker',
+      );
+      await tester.tap(find.byKey(const Key('save-inline-entity')));
+      await tester.pumpAndSettle();
+      final brand = (await service.brands()).single;
+      expect(brand.categoryId, category.id);
+      final brandField = find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButtonFormField<String> &&
+            widget.key.toString().contains('product-brand-'),
+      );
+      expect(
+        tester.widget<DropdownButtonFormField<String>>(brandField).initialValue,
+        brand.id,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('product-name')),
+        'Inline product',
+      );
+      await tester.enterText(
+        find.byKey(const Key('product-actual-price')),
+        '1',
+      );
+      await tester.enterText(find.byKey(const Key('product-sale-price')), '2');
+      await tester.tap(find.byKey(const Key('save-product-button')));
+      await tester.pumpAndSettle();
+      final product = (await service.products()).single;
+      expect(product.name, 'Inline product');
+      expect(product.categoryIds, [category.id]);
+      expect(product.brandId, brand.id);
+    },
+  );
+
+  testWidgets(
     'Gallery can retry after a webcam is connected and show the saved picture',
     (tester) async {
       final camera = _TestCamera();
@@ -191,7 +280,7 @@ void main() {
       await tester.tap(find.byKey(Key('product-${entry.key}')));
       await tester.pumpAndSettle();
       if (entry.key != 'name') {
-        expect(find.byKey(const Key('key-symbol-1')), findsOneWidget);
+        expect(find.byKey(const Key('number-key-1')), findsOneWidget);
       }
       await tester.enterText(
         find.byKey(Key('product-${entry.key}')),
