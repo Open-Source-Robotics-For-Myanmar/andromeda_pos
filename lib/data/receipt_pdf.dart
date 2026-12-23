@@ -6,6 +6,29 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
 bool _fontLoaded = false;
+
+enum ReceiptTextAlignment { left, center }
+
+class ReceiptLine {
+  const ReceiptLine(
+    this.text, {
+    this.trailingText,
+    this.alignment = ReceiptTextAlignment.left,
+    this.divider = false,
+  });
+
+  const ReceiptLine.divider()
+    : text = '',
+      trailingText = null,
+      alignment = ReceiptTextAlignment.left,
+      divider = true;
+
+  final String text;
+  final String? trailingText;
+  final ReceiptTextAlignment alignment;
+  final bool divider;
+}
+
 Future<void> _loadFont() async {
   final loader = FontLoader('ReceiptMyanmar')
     ..addFont(rootBundle.load('assets/fonts/NotoSansMyanmarUI-Regular.otf'));
@@ -16,12 +39,29 @@ Future<void> _loadFont() async {
 
 /// Render with Flutter's text shaping so Myanmar does not depend on CUPS fonts.
 Future<Uint8List> receiptPdf(List<String> lines, {required int paperMm}) async {
+  return receiptLayoutPdf(
+    lines.map((line) => ReceiptLine(line)).toList(growable: false),
+    paperMm: paperMm,
+  );
+}
+
+/// Render against the printable width advertised by the XPrinter PPD:
+/// 80mm rolls use 72mm pages, and 58mm rolls use 48mm pages.
+Future<Uint8List> receiptLayoutPdf(
+  List<ReceiptLine> lines, {
+  required int paperMm,
+}) async {
+  if (paperMm != 58 && paperMm != 80) {
+    throw ArgumentError.value(paperMm, 'paperMm', 'Must be 58 or 80.');
+  }
   if (!_fontLoaded) {
     await _loadFont();
     _fontLoaded = true;
   }
-  final width = paperMm * 72 / 25.4;
+  final printableWidthMm = paperMm == 80 ? 72 : 48;
+  final width = printableWidthMm * 72 / 25.4;
   final margin = (paperMm == 58 ? 5 : 4) * 72 / 25.4;
+  final contentWidth = width - margin * 2;
   const maxHeight = 600.0;
   const scale = 3.0;
   final pages =
@@ -73,34 +113,68 @@ Future<Uint8List> receiptPdf(List<String> lines, {required int paperMm}) async {
     y = margin;
   }
 
+  const textStyle = TextStyle(
+    fontFamily: 'ReceiptLatin',
+    fontFamilyFallback: ['ReceiptMyanmar'],
+    fontSize: 9,
+    color: Color(0xff000000),
+    height: 1.45,
+  );
+
+  TextPainter painter(String text, double maxWidth, TextAlign align) =>
+      TextPainter(
+        text: TextSpan(text: text, style: textStyle),
+        textDirection: TextDirection.ltr,
+        textAlign: align,
+      )..layout(maxWidth: maxWidth);
+
   for (final line in lines) {
-    // Wrap with Flutter, then paginate each visual line, including long names.
-    final painter = TextPainter(
-      text: TextSpan(
-        text: line,
-        style: const TextStyle(
-          fontFamily: 'ReceiptLatin',
-          fontFamilyFallback: ['ReceiptMyanmar'],
-          fontSize: 9,
-          color: Color(0xff000000),
-          height: 1.45,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: width - margin * 2);
-    for (final metric in painter.computeLineMetrics()) {
-      if (y + metric.height > maxHeight - margin) await finish();
-      final top = metric.baseline - metric.ascent;
-      canvas.save();
-      canvas.clipRect(
-        Rect.fromLTWH(margin, y, width - margin * 2, metric.height),
+    if (line.divider) {
+      if (y + 8 > maxHeight - margin) await finish();
+      canvas.drawLine(
+        Offset(margin, y + 3),
+        Offset(width - margin, y + 3),
+        Paint()
+          ..color = const Color(0xff000000)
+          ..strokeWidth = 0.5,
       );
-      painter.paint(canvas, Offset(margin, y - top));
-      canvas.restore();
-      y += metric.height;
+      y += 8;
+      continue;
     }
-    painter.dispose();
-    y += 4;
+
+    final leftWidth = line.trailingText == null
+        ? contentWidth
+        : contentWidth * 0.58;
+    final left = painter(
+      line.text,
+      leftWidth,
+      line.alignment == ReceiptTextAlignment.center
+          ? TextAlign.center
+          : TextAlign.left,
+    );
+    final right = line.trailingText == null
+        ? null
+        : painter(
+            line.trailingText!,
+            contentWidth - leftWidth,
+            TextAlign.right,
+          );
+    double painterHeight(TextPainter textPainter) => textPainter
+        .computeLineMetrics()
+        .fold<double>(0, (total, metric) => total + metric.height);
+    final leftHeight = painterHeight(left);
+    final rightHeight = right == null ? 0.0 : painterHeight(right);
+    final height = leftHeight > rightHeight ? leftHeight : rightHeight;
+    if (y + height > maxHeight - margin) await finish();
+
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(margin, y, contentWidth, height));
+    left.paint(canvas, Offset(margin, y));
+    right?.paint(canvas, Offset(margin + leftWidth, y));
+    canvas.restore();
+    left.dispose();
+    right?.dispose();
+    y += height + 4;
   }
   await finish();
   recorder.endRecording().dispose();

@@ -82,11 +82,25 @@ void main() {
       final raw = latin1.decode(pdf);
       expect(raw, startsWith('%PDF-1.4'));
       expect(RegExp(r'/Type /Page ').allMatches(raw).length, greaterThan(1));
-      expect(raw, contains('/MediaBox [0 0 164.409'));
+      expect(raw, contains('/MediaBox [0 0 136.062'));
       expect(raw, endsWith('%%EOF\n'));
       await File('/tmp/pos-print-preview.pdf').writeAsBytes(pdf);
     },
   );
+
+  test('80mm XPrinter receipt matches the driver printable width', () async {
+    final pdf = await receiptPdf([
+      'Andromeda POS',
+      'Long Island',
+      '1 × 6,000',
+      '6,000 Ks',
+      'TOTAL',
+      '53,000 Ks',
+    ], paperMm: 80);
+    final raw = latin1.decode(pdf);
+    expect(raw, contains('/MediaBox [0 0 204.094'));
+    expect(raw, contains('/Width 613 /Height'));
+  });
 
   test(
     'IPP Print-Job submits a PDF and checks HTTP and IPP acceptance',

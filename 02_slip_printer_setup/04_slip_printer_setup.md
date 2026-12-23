@@ -119,9 +119,13 @@ ipp://192.168.123.50:631/printers/XPrinter80
 
 App ထဲမှာ **Settings → Printer settings → CUPS printer URL** မှာ အပေါ်က URL ထည့်ပြီး:
 
-1. Receipt paper width ကို `58 mm` သို့မဟုတ် `80 mm` ရွေးပါ
+1. XPrinter 80mm အတွက် Receipt paper width ကို `80 mm` ရွေးပါ
 2. **Save printer** နှိပ်ပါ
 3. **Print Test** နှိပ်ပြီး စမ်းပါ
+
+XPrinter PPD မှာ 80mm roll ရဲ့ printable page width ကို `72mm`
+(`XP-80.ppd` ရဲ့ `80(72mm)`) လို့ သတ်မှတ်ထားပါတယ်။ App က 80mm paper ရွေးထားရင်
+ဒီ printable width ကိုလိုက်ပြီး voucher PDF ထုတ်ပေးပါတယ်။
 
 ## ၃။ CUPS service စစ်ခြင်း
 

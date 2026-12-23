@@ -70,52 +70,59 @@ class PrinterService {
     );
   }
 
-  Future<int?> printTest(PrinterConfig config) =>
-      _print(config, 'POS Print Test', [
-        'Andromeda POS',
-        'Printer test',
-        formatDateTime(DateTime.now()),
-        'မြန်မာစာ စမ်းသပ်ပုံနှိပ်ခြင်း',
-        'ကုန်ပစ္စည်း × 2 = 1,000 Ks',
-        'Paper width · ${config.paperMm} mm',
-        '0123456789',
-        'Thank you',
-      ]);
+  Future<int?> printTest(
+    PrinterConfig config,
+  ) => _print(config, 'POS Print Test', [
+    const ReceiptLine('Andromeda POS', alignment: ReceiptTextAlignment.center),
+    const ReceiptLine('Printer test', alignment: ReceiptTextAlignment.center),
+    ReceiptLine(formatDateTime(DateTime.now())),
+    const ReceiptLine('မြန်မာစာ စမ်းသပ်ပုံနှိပ်ခြင်း'),
+    const ReceiptLine('ကုန်ပစ္စည်း × 2', trailingText: '1,000 Ks'),
+    ReceiptLine('Paper width', trailingText: '${config.paperMm} mm'),
+    const ReceiptLine('0123456789'),
+    const ReceiptLine('Thank you', alignment: ReceiptTextAlignment.center),
+  ]);
 
   Future<int?> printReceipt(
     Sale sale,
     List<SaleItem> items,
     AppSetting setting,
   ) async => _print(await load(), sale.voucherNumber, [
-    setting.name,
-    if (setting.address.isNotEmpty) setting.address,
-    if (setting.phone.isNotEmpty) setting.phone,
-    'Voucher · ${sale.voucherNumber}',
-    formatDateTime(sale.createdAt),
-    'Cashier · ${sale.cashierName}',
-    'Payment · ${sale.paymentType}',
-    '--------------------------------',
+    ReceiptLine(setting.name, alignment: ReceiptTextAlignment.center),
+    if (setting.address.isNotEmpty)
+      ReceiptLine(setting.address, alignment: ReceiptTextAlignment.center),
+    if (setting.phone.isNotEmpty)
+      ReceiptLine(setting.phone, alignment: ReceiptTextAlignment.center),
+    const ReceiptLine.divider(),
+    ReceiptLine('Voucher', trailingText: sale.voucherNumber),
+    ReceiptLine('Date', trailingText: formatDateTime(sale.createdAt)),
+    ReceiptLine('Cashier', trailingText: sale.cashierName),
+    ReceiptLine('Payment', trailingText: sale.paymentType),
+    const ReceiptLine.divider(),
     for (final item in items) ...[
-      item.productName,
-      '${item.quantity} × ${formatNumber(item.salePrice)} = ${formatCurrency(item.cost)}',
+      ReceiptLine(item.productName),
+      ReceiptLine(
+        '${item.quantity} × ${formatNumber(item.salePrice)}',
+        trailingText: formatCurrency(item.cost),
+      ),
     ],
-    '--------------------------------',
-    'Subtotal · ${formatCurrency(sale.total)}',
-    'Tax · ${formatCurrency(sale.tax)}',
-    'TOTAL · ${formatCurrency(sale.netTotal)}',
-    'Thank you',
+    const ReceiptLine.divider(),
+    ReceiptLine('Subtotal', trailingText: formatCurrency(sale.total)),
+    ReceiptLine('Tax', trailingText: formatCurrency(sale.tax)),
+    ReceiptLine('TOTAL', trailingText: formatCurrency(sale.netTotal)),
+    const ReceiptLine('Thank you', alignment: ReceiptTextAlignment.center),
   ]);
 
   Future<int?> _print(
     PrinterConfig config,
     String title,
-    List<String> lines,
+    List<ReceiptLine> lines,
   ) async {
     if (_printing) throw StateError('A print request is already in progress.');
     final uri = config.printerUri;
     _printing = true;
     try {
-      final pdf = await receiptPdf(lines, paperMm: config.paperMm);
+      final pdf = await receiptLayoutPdf(lines, paperMm: config.paperMm);
       return await _send(uri, pdf, title);
     } finally {
       _printing = false;
