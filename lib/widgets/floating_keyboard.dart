@@ -18,17 +18,10 @@ enum _KeyboardPage { letters, symbols }
 const _englishRow1 = <String>['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'];
 const _englishRow2 = <String>['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'];
 const _englishRow3 = <String>['z', 'x', 'c', 'v', 'b', 'n', 'm'];
-const _myanmarNumberHints = <String>[
-  '1',
-  '2',
-  '3',
-  '4',
-  '5',
-  '6',
-  '7',
-  '8',
-  '9',
-  '0',
+const _myanmarSymbolRows = <List<String>>[
+  ['၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉', '၀'],
+  ['@', '#', 'ကျပ်', '_', '&', '-', '+', '(', ')', '/'],
+  ['=', '*', '"', "'", ':', ';', '!', '?', '၊', '။'],
 ];
 
 /// Gboard Myanmar keys are paired by physical/logical key id. Compound
@@ -36,12 +29,20 @@ const _myanmarNumberHints = <String>[
 /// from a row index.
 class _MyanmarKeySpec {
   const _MyanmarKeySpec(this.id, this.normal, this.shifted)
-    : alternate = shifted;
+    : alternate = shifted,
+      numberHint = null;
+  const _MyanmarKeySpec.withHint(
+    this.id,
+    this.normal,
+    this.shifted,
+    this.numberHint,
+  ) : alternate = shifted;
 
   final String id;
   final List<int> normal;
   final List<int> shifted;
   final List<int> alternate;
+  final String? numberHint;
 
   String text(bool shift) => String.fromCharCodes(shift ? shifted : normal);
   String get alternateText => String.fromCharCodes(alternate);
@@ -49,50 +50,52 @@ class _MyanmarKeySpec {
 
 const _myanmarKeyRows = <List<_MyanmarKeySpec>>[
   [
-    _MyanmarKeySpec('r1c1', [0x1006], [0x1008]),
-    _MyanmarKeySpec('r1c2', [0x1010], [0x100B]),
-    _MyanmarKeySpec('r1c3', [0x1014], [0x1023]),
-    _MyanmarKeySpec('r1c4', [0x1019], [0x104E]),
-    _MyanmarKeySpec('r1c5', [0x1021], [0x1024]),
-    _MyanmarKeySpec('r1c6', [0x1015], [0x104C]),
-    _MyanmarKeySpec('r1c7', [0x1000], [0x1025]),
-    _MyanmarKeySpec('r1c8', [0x1004], [0x104D]),
-    _MyanmarKeySpec('r1c9', [0x101E], [0x103F]),
-    _MyanmarKeySpec('r1c10', [0x1005], [0x100F]),
+    _MyanmarKeySpec.withHint('r1c1', [0x1006], [0x1008], '1'),
+    _MyanmarKeySpec.withHint('r1c2', [0x1010], [0x1010], '2'),
+    _MyanmarKeySpec.withHint('r1c3', [0x1014], [0x100F], '3'),
+    _MyanmarKeySpec.withHint('r1c4', [0x1019], [0x1019], '4'),
+    _MyanmarKeySpec.withHint('r1c5', [0x1021], [0x1023], '5'),
+    _MyanmarKeySpec.withHint('r1c6', [0x1015], [0x1015], '6'),
+    _MyanmarKeySpec.withHint('r1c7', [0x1000], [0x1000], '7'),
+    _MyanmarKeySpec.withHint('r1c8', [0x1004], [0x1004], '8'),
+    _MyanmarKeySpec.withHint('r1c9', [0x101E], [0x101E], '9'),
+    _MyanmarKeySpec.withHint('r1c10', [0x1005], [0x1005], '0'),
+    _MyanmarKeySpec('r1c11', [0x101F], [0x1029]),
   ],
   [
     _MyanmarKeySpec('r2c1', [0x1031], [0x1017]),
-    _MyanmarKeySpec('r2c2', [0x103B], [0x1009]),
-    _MyanmarKeySpec('r2c3', [0x102D], [0x1026]),
-    _MyanmarKeySpec('r2c4', [0x103A], [0x1004, 0x103A, 0x1039]),
-    _MyanmarKeySpec('r2c5', [0x102B], [0x1029]),
-    _MyanmarKeySpec('r2c6', [0x1037], [0x102A]),
-    _MyanmarKeySpec('r2c7', [0x103C], [0x1027]),
-    _MyanmarKeySpec('r2c8', [0x102F], [0x1013]),
-    _MyanmarKeySpec('r2c9', [0x1030], [0x1002]),
-    _MyanmarKeySpec('r2c10', [0x1038], [0x104F]),
+    _MyanmarKeySpec('r2c2', [0x103B], [0x103E]),
+    _MyanmarKeySpec('r2c3', [0x102D], [0x102E]),
+    _MyanmarKeySpec('r2c4', [0x103A], [0x1039]),
+    _MyanmarKeySpec('r2c5', [0x102B], [0x103D]),
+    _MyanmarKeySpec('r2c6', [0x1037], [0x1036]),
+    _MyanmarKeySpec('r2c7', [0x103C], [0x1032]),
+    _MyanmarKeySpec('r2c8', [0x102F], [0x102F]),
+    _MyanmarKeySpec('r2c9', [0x1030], [0x1030]),
+    _MyanmarKeySpec('r2c10', [0x1038], [0x1038]),
+    _MyanmarKeySpec('r2c11', [0x1012], [0x1013]),
   ],
   [
     _MyanmarKeySpec('r3c1', [0x1016], [0x1007]),
     _MyanmarKeySpec('r3c2', [0x1011], [0x100C]),
     _MyanmarKeySpec('r3c3', [0x1001], [0x1003]),
     _MyanmarKeySpec('r3c4', [0x101C], [0x1020]),
-    _MyanmarKeySpec('r3c5', [0x1018], [0x100D]),
-    _MyanmarKeySpec('r3c6', [0x100A], [0x100E]),
-    _MyanmarKeySpec('r3c7', [0x102C], [0x1031, 0x102C]),
-    _MyanmarKeySpec('r3c8', [0x101A], [0x102D, 0x102F]),
-    _MyanmarKeySpec('r3c9', [0x101B], [0x104A]),
-    _MyanmarKeySpec('r3c10', [0x101F], [0x104B]),
+    _MyanmarKeySpec('r3c5', [0x1018], [0x1017]),
+    _MyanmarKeySpec('r3c6', [0x100A], [0x1009]),
+    _MyanmarKeySpec('r3c7', [0x102C], [0x1026]),
+    _MyanmarKeySpec('r3c8', [0x101A], [0x101A]),
+    _MyanmarKeySpec('r3c9', [0x101B], [0x100E]),
+    _MyanmarKeySpec('r3c10', [0x101D], [0x101D]),
   ],
   [
-    _MyanmarKeySpec('r4c1', [0x101D], [0x1031, 0x102B]),
-    _MyanmarKeySpec('r4c2', [0x103E], [0x1031, 0x102B, 0x103A]),
-    _MyanmarKeySpec('r4c3', [0x102E], [0x1031, 0x102C, 0x103A]),
-    _MyanmarKeySpec('r4c4', [0x1039], [0x102F, 0x1036]),
-    _MyanmarKeySpec('r4c5', [0x103D], [0x103B, 0x103E]),
-    _MyanmarKeySpec('r4c6', [0x1036], [0x103D, 0x103E]),
-    _MyanmarKeySpec('r4c7', [0x1032], [0x102D, 0x102F, 0x1000, 0x103A]),
-    _MyanmarKeySpec('r4c8', [0x1012], [0x1004, 0x103A]),
+    _MyanmarKeySpec('r4c1', [0x1002], [0x1002]),
+    _MyanmarKeySpec('r4c2', [0x101F], [0x100B]),
+    _MyanmarKeySpec('r4c3', [0x1025], [0x100D]),
+    _MyanmarKeySpec('r4c4', [0x1026], [0x100E]),
+    _MyanmarKeySpec('r4c5', [0x104E], [0x1027]),
+    _MyanmarKeySpec('r4c6', [0x104F], [0x102A]),
+    _MyanmarKeySpec('r4c7', [0x104C], [0x103F]),
+    _MyanmarKeySpec('r4c8', [0x104D], [0x1023]),
   ],
 ];
 
@@ -118,13 +121,6 @@ const double _keyGap = 4;
 const double _sidePadding = 8;
 const double _topPadding = 4;
 const double _bottomPadding = 8;
-const double _verticalChrome =
-    _toolbarHeight +
-    _toolbarGap +
-    _bottomGap +
-    _bottomRowHeight +
-    _topPadding +
-    _bottomPadding;
 
 /// Wraps the app navigator and shows a draggable, in-app keyboard whenever a
 /// text field is focused.
@@ -160,6 +156,14 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   bool get _numberMode =>
       _field?.widget.keyboardType.index == TextInputType.number.index ||
       _field?.widget.keyboardType == TextInputType.phone;
+  bool get _myanmarSymbolPage =>
+      _language == KeyboardLanguage.myanmar && _page == _KeyboardPage.symbols;
+  double get _panelChrome =>
+      _toolbarHeight +
+      _toolbarGap +
+      _topPadding +
+      _bottomPadding +
+      (_myanmarSymbolPage ? 0 : _bottomGap + _bottomRowHeight);
   EditableTextState? _field;
   Rect? _fieldRect;
   Size? _preferredSize;
@@ -175,6 +179,8 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
   int? _pendingE;
   bool _minimized = false;
   Offset? _position;
+  String? _pressedKeyPreview;
+  Offset? _pressedKeyPreviewOffset;
 
   Offset _currentPosition = Offset.zero;
   Size _lastScreenSize = Size.zero;
@@ -358,12 +364,6 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
 
   void _insertText(String text) {
     if (_numberMode && !RegExp(r'^[0-9]+$').hasMatch(text)) return;
-    for (final rune in text.runes) {
-      _insertCodePoint(String.fromCharCode(rune));
-    }
-  }
-
-  void _insertCodePoint(String character) {
     final state = _focusedEditable();
     if (state == null) return;
     final value = state.textEditingValue;
@@ -371,54 +371,61 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     final length = value.text.length;
     final start = selection.isValid ? selection.start.clamp(0, length) : length;
     final end = selection.isValid ? selection.end.clamp(start, length) : length;
-    final before = value.text.substring(0, start);
-    final beforeRunes = before.runes.toList();
-    final nextRune = character.runes.first;
-
-    if (start == end &&
-        beforeRunes.isNotEmpty &&
-        beforeRunes.last == 0x1031 &&
-        _pendingE == start &&
-        _isMyanmarBase(nextRune)) {
-      // Gboard displays ေ before its consonant, but Unicode stores it after.
-      _setEditingValue(
-        state,
-        value.text.replaceRange(start - 1, start, '$characterေ'),
-        start + character.length,
-      );
-      _pendingE = null;
-      return;
+    var updatedText = value.text.replaceRange(start, end, '');
+    var cursor = start;
+    var pendingE = selection.isValid && selection.isCollapsed
+        ? _pendingE
+        : null;
+    if (pendingE != cursor ||
+        cursor == 0 ||
+        value.text.substring(cursor - 1, cursor) != 'ေ') {
+      pendingE = null;
     }
 
-    if (start == end &&
-        beforeRunes.length >= 2 &&
-        beforeRunes.last == 0x1031 &&
-        _isMyanmarBaseOrMedial(beforeRunes[beforeRunes.length - 2]) &&
-        _isMyanmarMedial(nextRune)) {
-      // Medials are stored before vowel signs, including prebase ေ.
-      _setEditingValue(
-        state,
-        value.text.replaceRange(start - 1, start, '$characterေ'),
-        start + character.length,
-      );
-      _pendingE = null;
-      return;
-    }
+    for (final rune in text.runes) {
+      final character = String.fromCharCode(rune);
+      final beforeRunes = updatedText.substring(0, cursor).runes.toList();
 
-    final updatedText = value.text.replaceRange(start, end, character);
-    state.userUpdateTextEditingValue(
-      TextEditingValue(
-        text: updatedText,
-        selection: TextSelection.collapsed(offset: start + character.length),
-      ),
-      SelectionChangedCause.keyboard,
-    );
-    if (nextRune == 0x1031 &&
-        (beforeRunes.isEmpty || !_isMyanmarBaseOrMedial(beforeRunes.last))) {
-      _pendingE = start + character.length;
-    } else {
-      _pendingE = null;
+      if (pendingE == cursor &&
+          beforeRunes.isNotEmpty &&
+          beforeRunes.last == 0x1031 &&
+          _isMyanmarBase(rune)) {
+        // The prebase vowel is stored after its consonant in Unicode.
+        updatedText = updatedText.replaceRange(
+          cursor - 1,
+          cursor,
+          '$characterေ',
+        );
+        cursor += character.length;
+        pendingE = null;
+        continue;
+      }
+
+      if (beforeRunes.length >= 2 &&
+          beforeRunes.last == 0x1031 &&
+          _isMyanmarBaseOrMedial(beforeRunes[beforeRunes.length - 2]) &&
+          _isMyanmarMedial(rune)) {
+        updatedText = updatedText.replaceRange(
+          cursor - 1,
+          cursor,
+          '$characterေ',
+        );
+        cursor += character.length;
+        pendingE = null;
+        continue;
+      }
+
+      updatedText = updatedText.replaceRange(cursor, cursor, character);
+      cursor += character.length;
+      if (rune == 0x1031 &&
+          (beforeRunes.isEmpty || !_isMyanmarBaseOrMedial(beforeRunes.last))) {
+        pendingE = cursor;
+      } else {
+        pendingE = null;
+      }
     }
+    _pendingE = pendingE;
+    _setEditingValue(state, updatedText, cursor);
   }
 
   void _backspace() {
@@ -437,50 +444,18 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       return;
     }
     if (start == 0) return;
-
-    final beforeRunes = text.substring(0, start).runes.toList();
-    if (beforeRunes.isEmpty) return;
-    final lastIndex = beforeRunes.length - 1;
-    var clusterStart = lastIndex;
-
-    if (_isMyanmarMark(beforeRunes[clusterStart])) {
-      while (clusterStart > 0 && _isMyanmarMark(beforeRunes[clusterStart])) {
-        clusterStart--;
-      }
-    }
-    if (_isMyanmarBase(beforeRunes[clusterStart])) {
-      // Remove a consonant stack joined with virama as one unit.
-      while (clusterStart >= 2 &&
-          beforeRunes[clusterStart - 1] == 0x1039 &&
-          _isMyanmarBase(beforeRunes[clusterStart - 2])) {
-        clusterStart -= 2;
-      }
-      // Kinzi (င + asat + virama) belongs to the same grapheme cluster.
-      if (clusterStart >= 3 &&
-          beforeRunes[clusterStart - 3] == 0x1004 &&
-          beforeRunes[clusterStart - 2] == 0x103A &&
-          beforeRunes[clusterStart - 1] == 0x1039) {
-        clusterStart -= 3;
-      }
-    } else {
-      // A dangling combining mark after non-Myanmar text should not delete
-      // the Latin/emoji character before it.
-      clusterStart = lastIndex;
-    }
-    final deleteStart = String.fromCharCodes(beforeRunes.take(clusterStart))
-        .length;
+    final deleteStart = start - 1;
     _setEditingValue(
       state,
-      text.replaceRange(deleteStart, end, ''),
+      text.replaceRange(deleteStart, start, ''),
       deleteStart,
     );
   }
 
-  static bool _isMyanmarBase(int rune) => rune >= 0x1000 && rune <= 0x102A;
+  static bool _isMyanmarBase(int rune) =>
+      (rune >= 0x1000 && rune <= 0x102A) || rune == 0x103F;
 
   static bool _isMyanmarMedial(int rune) => rune >= 0x103B && rune <= 0x103E;
-
-  static bool _isMyanmarMark(int rune) => rune >= 0x102B && rune <= 0x103E;
 
   static bool _isMyanmarBaseOrMedial(int rune) =>
       _isMyanmarBase(rune) || _isMyanmarMedial(rune);
@@ -555,7 +530,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     final minimumHeight =
         (_numberMode
                 ? 12 + 48 + 4 * 48
-                : _verticalChrome + (_rowCount - 1) * _rowGap + _rowCount * 48)
+                : _panelChrome + (_rowCount - 1) * _rowGap + _rowCount * 48)
             .toDouble();
     final heightFraction = .84;
     final maxHeight = math.min(
@@ -720,9 +695,8 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           final keyWidth =
               (panelSize.width - _sidePadding * 2 - _keyGap * 9) / 10;
           final keyHeight =
-              (panelSize.height - _verticalChrome - (rows - 1) * _rowGap) /
-              rows;
-          final keyButtonHeight = keyHeight.clamp(0.0, 48.0).toDouble();
+              (panelSize.height - _panelChrome - (rows - 1) * _rowGap) / rows;
+          final keyButtonHeight = keyHeight;
           _currentPosition = position;
           _lastScreenSize = screen;
           _lastPanelSize = panelSize;
@@ -773,11 +747,32 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     required double keyHeight,
     required double keyButtonHeight,
   }) {
-    const panelColor = _gboardPanel;
-    const specialKeyColor = _gboardSpecialKey;
-    const keyColor = _gboardKey;
-    const keyForeground = _gboardForeground;
-    const specialForeground = _gboardForeground;
+    final myanmar = _language == KeyboardLanguage.myanmar;
+    final panelColor = _gboardPanel;
+    final specialKeyColor = _gboardSpecialKey;
+    final keyColor = _gboardKey;
+    final keyForeground = _gboardForeground;
+    final specialForeground = keyForeground;
+
+    void showMyanmarPreview(String text, Offset globalPosition) {
+      final local =
+          globalPosition - position - const Offset(_sidePadding, _topPadding);
+      setState(() {
+        _pressedKeyPreview = text.replaceAll('\u25CC', '');
+        _pressedKeyPreviewOffset = Offset(
+          (local.dx - 32).clamp(0, panelSize.width - _sidePadding * 2 - 64),
+          (local.dy - 48).clamp(0, panelSize.height - _panelChrome - 44),
+        );
+      });
+    }
+
+    void hideMyanmarPreview() {
+      if (_pressedKeyPreview == null) return;
+      setState(() {
+        _pressedKeyPreview = null;
+        _pressedKeyPreviewOffset = null;
+      });
+    }
 
     Widget buildKey({
       required String keyId,
@@ -789,6 +784,8 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       double fontSize = 22,
       Color? background,
       Color? foreground,
+      ValueChanged<Offset>? onPreview,
+      VoidCallback? onPreviewEnd,
     }) {
       return _KeyboardKey(
         key: Key('key-$keyId'),
@@ -800,6 +797,8 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
         foreground: foreground ?? keyForeground,
         onTap: onTap,
         onLongPress: onLongPress,
+        onPreview: onPreview,
+        onPreviewEnd: onPreviewEnd,
       );
     }
 
@@ -823,6 +822,10 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     }
 
     Widget fixedRow(List<Widget> keys) {
+      final rowKeyWidth = keys.length > 10
+          ? (panelSize.width - _sidePadding * 2 - _keyGap * (keys.length - 1)) /
+                keys.length
+          : keyWidth;
       return SizedBox(
         height: keyHeight,
         child: Row(
@@ -830,7 +833,7 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           spacing: _keyGap,
           children: [
             for (final key in keys)
-              SizedBox(width: keyWidth, height: keyButtonHeight, child: key),
+              SizedBox(width: rowKeyWidth, height: keyButtonHeight, child: key),
           ],
         ),
       );
@@ -847,7 +850,71 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     }
 
     final rowWidgets = <Widget>[];
-    if (_page == _KeyboardPage.symbols) {
+    if (_myanmarSymbolPage) {
+      rowWidgets.addAll([
+        for (final row in _myanmarSymbolRows)
+          fixedRow([for (final symbol in row) symbolKey(symbol)]),
+        SizedBox(
+          height: keyHeight,
+          child: Row(
+            spacing: _keyGap,
+            children: [
+              Expanded(
+                flex: 15,
+                child: SizedBox(
+                  height: keyButtonHeight,
+                  child: buildKey(
+                    keyId: 'symbols-toggle',
+                    label: 'ကခဂ',
+                    fontSize: 15,
+                    background: specialKeyColor,
+                    onTap: _toggleSymbols,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 8,
+                child: SizedBox(
+                  height: keyButtonHeight,
+                  child: buildKey(
+                    keyId: 'symbol-comma',
+                    label: ',',
+                    onTap: () => _insertText(','),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 42,
+                child: SizedBox(
+                  height: keyButtonHeight,
+                  child: buildKey(
+                    keyId: 'symbol-space',
+                    label: 'မြန်မာ',
+                    fontSize: 15,
+                    onTap: () => _insertText(' '),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 8,
+                child: SizedBox(
+                  height: keyButtonHeight,
+                  child: buildKey(
+                    keyId: 'symbol-period',
+                    label: '.',
+                    onTap: () => _insertText('.'),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 15,
+                child: SizedBox(height: keyButtonHeight, child: backspaceKey()),
+              ),
+            ],
+          ),
+        ),
+      ]);
+    } else if (_page == _KeyboardPage.symbols) {
       rowWidgets.addAll([
         fixedRow([for (final symbol in _symbolRow1) symbolKey(symbol)]),
         fixedRow([for (final symbol in _symbolRow2) symbolKey(symbol)]),
@@ -873,9 +940,11 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                   child: buildKey(
                     keyId: 'shift',
                     icon: Icons.keyboard_capslock_rounded,
-                    background: _shift ? _gboardAccent : specialKeyColor,
+                    background: _shift
+                        ? (myanmar ? const Color(0xFF1A73E8) : _gboardAccent)
+                        : specialKeyColor,
                     foreground: _shift
-                        ? _gboardAccentForeground
+                        ? (myanmar ? Colors.white : _gboardAccentForeground)
                         : specialForeground,
                     onTap: _toggleShift,
                   ),
@@ -907,28 +976,22 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
               buildKey(
                 keyId: 'shift',
                 icon: Icons.keyboard_capslock_rounded,
-                background: _shift ? _gboardAccent : specialKeyColor,
+                background: _shift
+                    ? (myanmar ? const Color(0xFF1A73E8) : _gboardAccent)
+                    : specialKeyColor,
                 foreground: _shift
-                    ? _gboardAccentForeground
+                    ? (myanmar ? Colors.white : _gboardAccentForeground)
                     : specialForeground,
                 onTap: _toggleShift,
               ),
             for (var j = 0; j < row.length; j++)
-              KeyedSubtree(
-                key: ValueKey('myanmar-${row[j].id}'),
-                child: buildKey(
-                  keyId: row[j].text(_shift),
-                  label: row[j].text(_shift),
-                  hint: i == 0 ? _myanmarNumberHints[j] : null,
-                  fontSize: 21,
-                  onLongPress: _shift
-                      ? null
-                      : () => _insertText(row[j].alternateText),
-                  onTap: () {
-                    _insertText(row[j].text(_shift));
-                    if (_shift) setState(() => _shift = false);
-                  },
-                ),
+              _buildMyanmarKey(
+                row[j],
+                foreground: keyForeground,
+                background: keyColor,
+                onPreview: (offset) =>
+                    showMyanmarPreview(row[j].text(_shift), offset),
+                onPreviewEnd: hideMyanmarPreview,
               ),
             if (last) backspaceKey(),
           ]),
@@ -957,30 +1020,69 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                 _sidePadding,
                 _bottomPadding,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  SizedBox(
-                    height: _toolbarHeight,
-                    child: _buildToolbar(context),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: _toolbarHeight,
+                        child: _buildToolbar(context),
+                      ),
+                      const SizedBox(height: _toolbarGap),
+                      for (
+                        var index = 0;
+                        index < rowWidgets.length;
+                        index++
+                      ) ...[
+                        if (index > 0) const SizedBox(height: _rowGap),
+                        rowWidgets[index],
+                      ],
+                      if (!_myanmarSymbolPage) ...[
+                        const SizedBox(height: _bottomGap),
+                        SizedBox(
+                          height: _bottomRowHeight,
+                          child: _buildBottomRow(
+                            context,
+                            keyColor: keyColor,
+                            keyForeground: keyForeground,
+                            specialKeyColor: specialKeyColor,
+                            specialForeground: specialForeground,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: _toolbarGap),
-                  for (var index = 0; index < rowWidgets.length; index++) ...[
-                    if (index > 0) const SizedBox(height: _rowGap),
-                    rowWidgets[index],
-                  ],
-                  const SizedBox(height: _bottomGap),
-                  SizedBox(
-                    height: _bottomRowHeight,
-                    child: _buildBottomRow(
-                      context,
-                      keyColor: keyColor,
-                      keyForeground: keyForeground,
-                      specialKeyColor: specialKeyColor,
-                      specialForeground: specialForeground,
+                  if (myanmar &&
+                      _pressedKeyPreview != null &&
+                      _pressedKeyPreviewOffset != null)
+                    Positioned(
+                      left: _pressedKeyPreviewOffset!.dx,
+                      top: _pressedKeyPreviewOffset!.dy,
+                      width: 64,
+                      height: 44,
+                      child: IgnorePointer(
+                        child: Material(
+                          key: const Key('myanmar-key-preview'),
+                          color: Colors.white,
+                          elevation: 5,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Center(
+                            child: Text(
+                              _pressedKeyPreview!,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontFamilyFallback: _keyboardFallback,
+                                fontSize: 24,
+                                color: Color(0xFF1F1F1F),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -990,7 +1092,36 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     );
   }
 
+  Widget _buildMyanmarKey(
+    _MyanmarKeySpec keySpec, {
+    required Color background,
+    required Color foreground,
+    required ValueChanged<Offset> onPreview,
+    required VoidCallback onPreviewEnd,
+  }) {
+    final text = keySpec.text(_shift);
+    return KeyedSubtree(
+      key: ValueKey('myanmar-${keySpec.id}'),
+      child: _KeyboardKey(
+        key: Key('key-$text'),
+        label: text,
+        hint: keySpec.numberHint,
+        fontSize: 21,
+        background: background,
+        foreground: foreground,
+        onPreview: onPreview,
+        onPreviewEnd: onPreviewEnd,
+        onLongPress: _shift ? null : () => _insertText(keySpec.alternateText),
+        onTap: () {
+          _insertText(text);
+          if (_shift) setState(() => _shift = false);
+        },
+      ),
+    );
+  }
+
   Widget _buildToolbar(BuildContext context) {
+    final foreground = _gboardForeground;
     final languageLabel = _language == KeyboardLanguage.english
         ? 'English'
         : 'မြန်မာ';
@@ -1002,6 +1133,22 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
       onPanCancel: _handleDragEnd,
       child: Row(
         children: [
+          _ToolbarIconButton(
+            key: const Key('key-language-toggle'),
+            icon: Icons.language_rounded,
+            foreground: foreground,
+            buttonSize: 40,
+            iconSize: 21,
+            tooltip: _language == KeyboardLanguage.english
+                ? 'Switch to Myanmar keyboard'
+                : 'Switch to English keyboard',
+            onTap: () => _setLanguage(
+              _language == KeyboardLanguage.english
+                  ? KeyboardLanguage.myanmar
+                  : KeyboardLanguage.english,
+            ),
+          ),
+          const SizedBox(width: 4),
           if (_lastPanelSize.width < 340)
             const Spacer()
           else
@@ -1013,20 +1160,20 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                         ? Icons.dialpad_rounded
                         : Icons.keyboard_alt_outlined,
                     size: 16,
-                    color: _gboardForeground,
+                    color: foreground,
                   ),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       _page == _KeyboardPage.symbols
-                          ? '$languageLabel · ?123'
+                          ? '$languageLabel · ${_language == KeyboardLanguage.myanmar ? '?၁၂၃' : '?123'}'
                           : languageLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: _gboardForeground,
+                        color: foreground,
                         fontFamilyFallback: _keyboardFallback,
                       ),
                     ),
@@ -1034,25 +1181,33 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                 ],
               ),
             ),
+          if (_language == KeyboardLanguage.myanmar)
+            _ToolbarIconButton(
+              key: const Key('key-emoji'),
+              icon: Icons.emoji_emotions_outlined,
+              foreground: foreground,
+              onTap: () => _insertText('😊'),
+            ),
           Container(
             key: const Key('keyboard-drag-handle'),
             width: MediaQuery.sizeOf(context).width < 360 ? 32 : 58,
             height: 22,
             decoration: BoxDecoration(
-              color: _gboardForeground.withValues(alpha: 0.1),
+              color: foreground.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(11),
             ),
             alignment: Alignment.center,
             child: Icon(
               Icons.drag_indicator_rounded,
               size: 18,
-              color: _gboardForeground,
+              color: foreground,
             ),
           ),
           const SizedBox(width: 6),
           _ToolbarIconButton(
             key: const Key('keyboard-minimize'),
             icon: Icons.keyboard_hide_rounded,
+            foreground: foreground,
             tooltip: 'Minimize keyboard',
             onTap: _minimize,
           ),
@@ -1071,7 +1226,9 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
                 child: Icon(
                   Icons.open_in_full_rounded,
                   size: 18,
-                  color: _gboardAccent,
+                  color: _language == KeyboardLanguage.myanmar
+                      ? const Color(0xFF1A73E8)
+                      : _gboardAccent,
                 ),
               ),
             ),
@@ -1089,6 +1246,71 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
     required Color specialForeground,
   }) {
     final myanmar = _language == KeyboardLanguage.myanmar;
+    if (myanmar) {
+      final toggleLabel = _page == _KeyboardPage.symbols ? 'ကခဂ' : '?၁၂၃';
+      final punctuation = _shift ? '၊' : ',';
+      final period = _shift ? '။' : '.';
+      return Row(
+        spacing: _keyGap,
+        children: [
+          Expanded(
+            flex: 15,
+            child: _KeyboardKey(
+              key: const Key('key-symbols-toggle'),
+              label: toggleLabel,
+              fontSize: 15,
+              background: specialKeyColor,
+              foreground: specialForeground,
+              borderRadius: 24,
+              onTap: _toggleSymbols,
+            ),
+          ),
+          Expanded(
+            flex: 8,
+            child: _KeyboardKey(
+              key: const Key('key-comma'),
+              label: punctuation,
+              background: specialKeyColor,
+              foreground: specialForeground,
+              onTap: () => _insertText(punctuation),
+            ),
+          ),
+          Expanded(
+            flex: 42,
+            child: _KeyboardKey(
+              key: const Key('key-space'),
+              label: 'မြန်မာ',
+              fontSize: 14,
+              background: keyColor,
+              foreground: keyForeground,
+              borderRadius: 16,
+              onTap: () => _insertText(' '),
+            ),
+          ),
+          Expanded(
+            flex: 8,
+            child: _KeyboardKey(
+              key: const Key('key-period'),
+              label: period,
+              background: specialKeyColor,
+              foreground: specialForeground,
+              onTap: () => _insertText(period),
+            ),
+          ),
+          Expanded(
+            flex: 14,
+            child: _KeyboardKey(
+              key: const Key('key-enter'),
+              icon: Icons.keyboard_return_rounded,
+              background: myanmar ? const Color(0xFF1A73E8) : _gboardAccent,
+              foreground: myanmar ? Colors.white : _gboardAccentForeground,
+              borderRadius: 24,
+              onTap: _submit,
+            ),
+          ),
+        ],
+      );
+    }
     final toggleLabel = _page == _KeyboardPage.symbols
         ? (_language == KeyboardLanguage.english ? 'ABC' : 'ကခ')
         : (myanmar ? '?၁၂' : '?123');
@@ -1127,19 +1349,6 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           ),
         ),
         Expanded(
-          flex: 9,
-          child: _KeyboardKey(
-            key: const Key('key-language-toggle'),
-            icon: Icons.language_rounded,
-            background: specialKeyColor,
-            foreground: specialForeground,
-            borderRadius: 18,
-            onTap: () => _setLanguage(
-              myanmar ? KeyboardLanguage.english : KeyboardLanguage.myanmar,
-            ),
-          ),
-        ),
-        Expanded(
           flex: 42,
           child: _KeyboardKey(
             key: const Key('key-space'),
@@ -1168,8 +1377,8 @@ class _FloatingKeyboardHostState extends State<FloatingKeyboardHost> {
           child: _KeyboardKey(
             key: const Key('key-enter'),
             icon: actionIcon,
-            background: _gboardAccent,
-            foreground: _gboardAccentForeground,
+            background: myanmar ? const Color(0xFF1A73E8) : _gboardAccent,
+            foreground: myanmar ? Colors.white : _gboardAccentForeground,
             borderRadius: 24,
             onTap: _submit,
           ),
@@ -1259,6 +1468,8 @@ class _KeyboardKey extends StatelessWidget {
     this.fontSize = 22,
     this.borderRadius = 11,
     this.onLongPress,
+    this.onPreview,
+    this.onPreviewEnd,
     super.key,
   });
 
@@ -1268,6 +1479,8 @@ class _KeyboardKey extends StatelessWidget {
   final double fontSize;
   final double borderRadius;
   final VoidCallback? onLongPress;
+  final ValueChanged<Offset>? onPreview;
+  final VoidCallback? onPreviewEnd;
   final Color background;
   final Color foreground;
   final VoidCallback onTap;
@@ -1311,18 +1524,28 @@ class _KeyboardKey extends StatelessWidget {
                 ),
             ],
           );
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(borderRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        canRequestFocus: false,
+    return Listener(
+      onPointerDown: onPreview == null
+          ? null
+          : (event) => onPreview!(event.position),
+      onPointerMove: onPreview == null
+          ? null
+          : (event) => onPreview!(event.position),
+      onPointerUp: onPreviewEnd == null ? null : (_) => onPreviewEnd!(),
+      onPointerCancel: onPreviewEnd == null ? null : (_) => onPreviewEnd!(),
+      child: Material(
+        color: background,
         borderRadius: BorderRadius.circular(borderRadius),
-        splashColor: foreground.withValues(alpha: 0.12),
-        highlightColor: foreground.withValues(alpha: 0.08),
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Center(child: child),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          canRequestFocus: false,
+          borderRadius: BorderRadius.circular(borderRadius),
+          splashColor: foreground.withValues(alpha: 0.12),
+          highlightColor: foreground.withValues(alpha: 0.08),
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Center(child: child),
+        ),
       ),
     );
   }
@@ -1332,12 +1555,18 @@ class _ToolbarIconButton extends StatelessWidget {
   const _ToolbarIconButton({
     required this.icon,
     required this.onTap,
+    this.foreground = _gboardForeground,
+    this.buttonSize = 28,
+    this.iconSize = 17,
     this.tooltip,
     super.key,
   });
 
   final IconData icon;
   final VoidCallback onTap;
+  final Color foreground;
+  final double buttonSize;
+  final double iconSize;
   final String? tooltip;
 
   @override
@@ -1350,10 +1579,9 @@ class _ToolbarIconButton extends StatelessWidget {
         canRequestFocus: false,
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: Icon(icon, size: 17, color: _gboardForeground),
+        child: SizedBox.square(
+          dimension: buttonSize,
+          child: Icon(icon, size: iconSize, color: foreground),
         ),
       ),
     );

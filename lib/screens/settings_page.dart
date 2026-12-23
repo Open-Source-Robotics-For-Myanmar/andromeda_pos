@@ -152,6 +152,121 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _factoryReset() async {
+    if (!widget.currentUser.isAdmin) return;
+    final passwordController = TextEditingController();
+    ModalRoute<bool>? resetDialogRoute;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        resetDialogRoute = ModalRoute.of<bool>(dialogContext);
+        var submitting = false;
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> submit() async {
+              final password = passwordController.text;
+              if (password.isEmpty) {
+                setDialogState(() => error = 'Enter your admin password.');
+                return;
+              }
+              setDialogState(() {
+                submitting = true;
+                error = null;
+              });
+              try {
+                await widget.authService.factoryReset(
+                  adminUserId: widget.currentUser.id,
+                  password: password,
+                );
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext, true);
+                }
+              } on LocalAuthException catch (exception) {
+                if (dialogContext.mounted) {
+                  setDialogState(() {
+                    error =
+                        exception.message == LocalAuthService.invalidCredentials
+                        ? 'Admin password is incorrect.'
+                        : exception.message;
+                    submitting = false;
+                  });
+                }
+              } catch (exception) {
+                if (dialogContext.mounted) {
+                  setDialogState(() {
+                    error = 'Could not reset database: $exception';
+                    submitting = false;
+                  });
+                }
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Factory data reset'),
+              content: SizedBox(
+                width: 440,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'This permanently deletes all products, stock, sales, '
+                      'expenses, settings and other records, as well as all '
+                      'staff accounts. Only your admin account will remain. '
+                      'This cannot be undone.',
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: const Key('factory-reset-password'),
+                      controller: passwordController,
+                      obscureText: true,
+                      autofocus: true,
+                      onSubmitted: (_) {
+                        if (!submitting) submit();
+                      },
+                      decoration: const InputDecoration(
+                        labelText: 'Admin password',
+                      ),
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      ErrorNotice(message: error!),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: submitting
+                      ? null
+                      : () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('confirm-factory-reset'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+                  onPressed: submitting ? null : submit,
+                  child: Text(submitting ? 'Deleting…' : 'Delete all data'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    await resetDialogRoute?.completed;
+    passwordController.dispose();
+    if (confirmed == true && mounted) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      widget.onRestored();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const LoadingView();
@@ -258,10 +373,51 @@ class _SettingsPageState extends State<SettingsPage> {
                     SizedBox(height: compact ? 12 : 18),
                     _buildPasswordCard(context),
                   ],
+                  if (isAdmin) ...[
+                    SizedBox(height: compact ? 12 : 18),
+                    _buildFactoryResetCard(context),
+                  ],
                 ],
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFactoryResetCard(BuildContext context) {
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: adaptiveCardPadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Factory data reset',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Delete all database records and staff accounts. Your admin '
+              'account will be kept. This action cannot be undone.',
+            ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                key: const Key('factory-reset-button'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                ),
+                onPressed: _factoryReset,
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: const Text('Factory data reset'),
+              ),
+            ),
+          ],
         ),
       ),
     );

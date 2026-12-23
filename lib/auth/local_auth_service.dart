@@ -315,6 +315,28 @@ class LocalAuthService {
     return _toUser(match);
   }
 
+  Future<void> factoryReset({
+    required String adminUserId,
+    required String password,
+  }) async {
+    final document = await _repository.findById('users', adminUserId);
+    if (document == null ||
+        document['role'] != 'admin' ||
+        document['active'] == false ||
+        document['email'] is! String) {
+      throw const LocalAuthException(invalidCredentials);
+    }
+
+    final authenticated = await signIn(
+      email: document['email']! as String,
+      password: password,
+    );
+    if (!authenticated.isAdmin || authenticated.id != adminUserId) {
+      throw const LocalAuthException(invalidCredentials);
+    }
+    await _repository.factoryResetKeepingAdmin(adminUserId);
+  }
+
   Future<Map<String, Object?>> _hashPassword(String password) async {
     final salt = _randomBytes(16);
     final passwordHash = await _deriveHash(password, salt);

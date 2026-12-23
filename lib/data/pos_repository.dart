@@ -20,4 +20,7 @@ abstract interface class PosRepository {
     Map<String, List<PosDocument>> upserts = const {},
     Map<String, List<String>> deletions = const {},
   });
+
+  /// Clears every collection while retaining the specified administrator.
+  Future<void> factoryResetKeepingAdmin(String adminUserId);
 }

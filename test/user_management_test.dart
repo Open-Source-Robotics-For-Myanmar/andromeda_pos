@@ -91,5 +91,63 @@ void main() {
         throwsA(isA<LocalAuthException>()),
       );
     });
+
+    test(
+      'factory reset verifies the owner and keeps only that admin',
+      () async {
+        final repository = await createMemoryRepository();
+        final auth = LocalAuthService(repository);
+        final owner = await auth.createFirstAdmin(
+          name: 'Owner',
+          email: 'owner@example.com',
+          password: 'strong-pass-1',
+        );
+        final staff = await auth.createUser(
+          name: 'Cashier',
+          email: 'staff@example.com',
+          password: 'staff-pass-1',
+        );
+        await repository.save('products', {'_id': 'product-1', 'name': 'Tea'});
+        await repository.save('sales', {'_id': 'sale-1'});
+        await repository.save('settings', {'_id': 'store', 'name': 'Shop'});
+
+        await expectLater(
+          auth.factoryReset(adminUserId: owner.id, password: 'wrong-password'),
+          throwsA(isA<LocalAuthException>()),
+        );
+        expect(await repository.list('products'), hasLength(1));
+        expect(await repository.list('users'), hasLength(2));
+
+        await auth.factoryReset(
+          adminUserId: owner.id,
+          password: 'strong-pass-1',
+        );
+        expect(await repository.list('users'), hasLength(1));
+        expect((await repository.list('users')).single['_id'], owner.id);
+        for (final collection in [
+          'products',
+          'sales',
+          'settings',
+          'categories',
+          'brands',
+          'suppliers',
+          'stock_movements',
+          'sale_items',
+          'expenses',
+          'photos',
+        ]) {
+          expect(
+            await repository.list(collection),
+            isEmpty,
+            reason: collection,
+          );
+        }
+        expect(staff.isAdmin, isFalse);
+        expect(
+          (await auth.signIn(email: owner.email, password: 'strong-pass-1')).id,
+          owner.id,
+        );
+      },
+    );
   });
 }

@@ -158,6 +158,36 @@ class JsonPosRepository implements PosRepository {
     });
   }
 
+  @override
+  Future<void> factoryResetKeepingAdmin(String adminUserId) {
+    return _enqueue(() async {
+      final before = _copyDatabase(_database);
+      try {
+        final users = _documents('users');
+        final admin = users.where((user) => user['_id'] == adminUserId);
+        if (admin.length != 1 ||
+            admin.single['role'] != 'admin' ||
+            admin.single['active'] == false) {
+          throw StateError('An active administrator is required for reset.');
+        }
+
+        final collections = <String, Object?>{
+          for (final name in _collections.keys) name: <PosDocument>[],
+        };
+        for (final name in posCollections) {
+          collections.putIfAbsent(name, () => <PosDocument>[]);
+        }
+        collections['users'] = [_copyDocument(admin.single)];
+        _database['collections'] = collections;
+        _database['revision'] = revision + 1;
+        await _persist();
+      } catch (_) {
+        _database = before;
+        rethrow;
+      }
+    });
+  }
+
   Future<String> exportJson() async {
     await _writeTail;
     return jsonEncode(_database);
